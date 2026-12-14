@@ -293,9 +293,9 @@ export function recipeToQOmega(recipe: Recipe): string {
   const beats = recipe.vibration.beats;
   for (let i = 0; i < beats.length; i++) {
     const b = beats[i];
+    const startSec = Math.max(0, Math.min(b.t, duracionSeg - 1));
     const nextT = i < beats.length - 1 ? beats[i + 1].t : duracionSeg;
-    const endSec = Math.max(b.t + 1, nextT);
-    const startSec = Math.min(b.t, endSec - 1);
+    const endSec = Math.min(duracionSeg, Math.max(startSec + 1, nextT));
     const sceneKey = inferSceneKeyFromRecipe(recipe, b.label, i);
     const speaker = `ACTO_${b.act}`;
     const yawDeg = ((i % 2 === 0 ? -1 : 1) * (8 + b.act * 6)).toFixed(0);

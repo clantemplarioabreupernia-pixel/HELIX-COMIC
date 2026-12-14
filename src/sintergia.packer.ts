@@ -1,5 +1,10 @@
 import { computeMerkleRootHex, sha256Hex } from './engine/deterministicHash';
 import { evaluateHermeticLaws } from './engine/hermeticLaws';
+import {
+  computeSequential33FusionChain,
+  evaluatePsiHelixCore,
+  synthesizePsiHelixAudioWav,
+} from './engine/psiHelixMaster';
 import { parseQOmegaScript } from './engine/qomegaParser';
 import {
   CristalArchiveEntryInfo,
@@ -57,13 +62,14 @@ export function buildDeterministicVideoMp4(
   recipe: ParsedQOmegaRecipe,
   ledgerFrames: CristalLedgerFrame[],
   merkleRoot: string,
+  sequentialR33Q16?: number,
 ): Uint8Array {
   const ftyp = makeBox(
     'ftyp',
     concatBytes([asciiBytes('isom'), u32be(0x00000200), asciiBytes('isomiso2mp41')]),
   );
 
-  // Metadatos estructurales deterministas dentro de mvhd/trak mínimos + mdat con firmas de cuadro
+  // Metadatos estructurales deterministas dentro de mvhd/trak mínimos + mdat con firmas de cuadro Ψ_HELIX
   const mvhdPayload = new Uint8Array(100);
   const mv = new DataView(mvhdPayload.buffer);
   mv.setUint32(12, recipe.fps, false); // timescale
@@ -75,6 +81,8 @@ export function buildDeterministicVideoMp4(
   const mvhd = makeBox('mvhd', mvhdPayload);
   const metaJson = JSON.stringify({
     engine: 'Sintergia-Cristal-VideoStream',
+    equation: 'Psi_HELIX(P33, Q16.16)',
+    sequentialR33Q16: sequentialR33Q16 ?? 44350,
     width: recipe.width,
     height: recipe.height,
     fps: recipe.fps,
@@ -85,11 +93,12 @@ export function buildDeterministicVideoMp4(
   const udta = makeBox('udta', makeBox('meta', new TextEncoder().encode(metaJson)));
   const moov = makeBox('moov', concatBytes([mvhd, udta]));
 
-  // Cada frame aporta un bloque determinista de 64 bytes derivado de su SHA-256 + sello de escena
+  // Cada frame aporta un bloque determinista derivado de su SHA-256 + tensor entero Q16.16 Ψ_HELIX
   const mdatChunks: Uint8Array[] = [];
+  const encoder = new TextEncoder();
   for (const f of ledgerFrames) {
-    const chunk = new TextEncoder().encode(
-      `FRM:${String(f.index).padStart(5, '0')}|${f.cueId}|${f.sha256}\n`,
+    const chunk = encoder.encode(
+      `FRM:${String(f.index).padStart(5, '0')}|${f.cueId}|P${f.primeP33 ?? 2}|Q${f.psiMasterQ16 ?? 0}|${f.sha256}\n`,
     );
     mdatChunks.push(chunk);
   }
@@ -100,7 +109,7 @@ export function buildDeterministicVideoMp4(
 
 /**
  * Empaqueta un guion `.qomega` en un archivo `.cristal` (PKZIP determinista) con:
- * manifest.json, guion.qomega, verificacion.smt2, verificacion.salida, ledger.json, video.mp4.
+ * manifest.json, guion.qomega, verificacion.smt2, verificacion.salida, ledger.json, video.mp4, audio.wav.
  */
 export function packCristalBundle(options: PackCristalOptions): CristalPackResult {
   const parsedBase = parseQOmegaScript(options.qomegaScript);
@@ -112,16 +121,46 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
 
   const guionText = options.qomegaScript.trimEnd() + '\n';
   const guionFingerprint = `sha256:${sha256Hex(guionText)}`;
+  const chain = computeSequential33FusionChain();
+  const lastStep = chain[chain.length - 1];
+  const seed =
+    parseInt(parsed.selloResonancia.replace(/[^0-9]/g, '').slice(0, 8) || '56073372', 10) ||
+    56073372;
 
-  // 1. Generar los N hashes deterministas de frames y la raíz Merkle
+  // 1. Generar los N hashes deterministas de frames acoplados a Ψ_HELIX(t) y la raíz Merkle
   const totalFrames = Math.max(1, parsed.framesTotales);
   const frames: CristalLedgerFrame[] = [];
+  let firstPrimeP33 = 2;
+  let firstWavelengthNm = 439.42;
+  let firstFreq432Hz = 432;
+  let prevWeberMetric: number | undefined;
+
   for (let i = 0; i < totalFrames; i++) {
     const tSec = (i / totalFrames) * parsed.duracionSeg;
     const cue =
       parsed.cues.find((c) => tSec >= c.startSec && tSec <= c.endSec) ??
       parsed.cues[parsed.cues.length - 1];
     const timestampMs = Math.round((i / Math.max(1, parsed.fps)) * 1000);
+    const polarityBalance = cue?.polarityBalance ?? 1;
+    const tension = Math.min(1, 0.25 + Math.abs(polarityBalance) * 0.7);
+    const psiFrame = evaluatePsiHelixCore({
+      seed,
+      tension,
+      dissipationK: 0.02,
+      tSec,
+      polarityBalance,
+      activeLabel: cue?.text ?? parsed.title,
+      activeAct: (i % 3) + 1,
+      prevWeberMetric,
+    });
+    prevWeberMetric = 0.5 + tension + Math.abs(psiFrame.psiNormalized) * 0.35;
+
+    if (i === 0) {
+      firstPrimeP33 = psiFrame.dominantToken.prime;
+      firstWavelengthNm = psiFrame.imagenCauchy.wavelengthNm;
+      firstFreq432Hz = psiFrame.musica432.fundamentalHz;
+    }
+
     const framePayload = [
       'CRISTAL-FRAME-V1',
       parsed.selloResonancia,
@@ -132,12 +171,20 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
       String(parsed.fps),
       cue?.id ?? 'CUE_0',
       cue?.sceneKey ?? 'caperucita_bosque',
+      String(psiFrame.psiMasterQ16),
+      String(psiFrame.dominantToken.prime),
+      String(psiFrame.verdadMerkle.mirrorParity),
+      psiFrame.verdadMerkle.frameDigestHex,
     ].join('|');
+
     frames.push({
       index: i,
       timestampMs,
       cueId: cue?.id ?? 'CUE_0',
       sha256: sha256Hex(framePayload),
+      psiMasterQ16: psiFrame.psiMasterQ16,
+      primeP33: psiFrame.dominantToken.prime,
+      mirrorParity: psiFrame.verdadMerkle.mirrorParity,
     });
   }
 
@@ -148,18 +195,21 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
   const smt2Text = hermetic.smt2 + '\n';
   const smtSalidaText = `${hermetic.salida}\n`;
 
-  // 3. Construir ledger.json (conservando totalFrames + merkleRoot + todos los frames)
+  // 3. Construir ledger.json (conservando totalFrames + merkleRoot + sequentialR33Q16 + frames)
   const ledgerObj: CristalLedger = {
     totalFrames: frames.length,
     merkleRoot,
     selloResonancia: parsed.selloResonancia,
+    sequentialR33Q16: lastStep.cumulativeQ16,
     frames,
   };
   const ledgerText = JSON.stringify(ledgerObj, null, 2) + '\n';
 
-  // 4. Construir video.mp4 determinista
+  // 4. Construir video.mp4 y audio.wav PCM 16-bit estéreo 100% deterministas desde Ψ_HELIX(t)
   const videoBytes =
-    options.customVideoBytes ?? buildDeterministicVideoMp4(parsed, frames, merkleRoot);
+    options.customVideoBytes ??
+    buildDeterministicVideoMp4(parsed, frames, merkleRoot, lastStep.cumulativeQ16);
+  const audioBytes = synthesizePsiHelixAudioWav(parsed, 6, 22050);
 
   // 5. Construir manifest.json
   const manifest: CristalManifest = {
@@ -184,9 +234,22 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
       archivo: 'video.mp4',
       mime: 'video/mp4',
     },
-    audio: null,
+    audio: {
+      archivo: 'audio.wav',
+      mime: 'audio/wav',
+    },
     ledger: 'ledger.json',
     merkleRoot,
+    psiUnified: {
+      equation: 'Psi_HELIX(P33, Q16.16)',
+      sequentialR33Q16: lastStep.cumulativeQ16,
+      sequentialR33Decimal: lastStep.cumulativeDecimal,
+      dominantPrimeStart: firstPrimeP33,
+      wavelengthNmStart: firstWavelengthNm,
+      freq432HzStart: firstFreq432Hz,
+      sampleRateHz: 22050,
+      channels: 2,
+    },
     fichas: [],
   };
   const manifestText = JSON.stringify(manifest, null, 2) + '\n';
@@ -199,6 +262,7 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
     { path: 'verificacion.salida', content: encoder.encode(smtSalidaText) },
     { path: 'ledger.json', content: encoder.encode(ledgerText) },
     { path: 'video.mp4', content: videoBytes },
+    { path: 'audio.wav', content: audioBytes },
   ];
 
   const archiveBytes = buildZipArchive(zipInputs, CRISTAL_FIXED_DATE);

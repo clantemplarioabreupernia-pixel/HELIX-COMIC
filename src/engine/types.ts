@@ -98,6 +98,16 @@ export interface CristalManifest {
   };
   ledger: string;
   merkleRoot: string;
+  psiUnified?: {
+    equation: string;
+    sequentialR33Q16: number;
+    sequentialR33Decimal: string;
+    dominantPrimeStart: number;
+    wavelengthNmStart: number;
+    freq432HzStart: number;
+    sampleRateHz: number;
+    channels: number;
+  };
   fichas: Array<{ id: string; title: string; sha256: string }>;
 }
 
@@ -106,12 +116,16 @@ export interface CristalLedgerFrame {
   timestampMs: number;
   cueId: string;
   sha256: string;
+  psiMasterQ16?: number;
+  primeP33?: number;
+  mirrorParity?: 33 | -33;
 }
 
 export interface CristalLedger {
   totalFrames: number;
   merkleRoot: string;
   selloResonancia: string;
+  sequentialR33Q16?: number;
   frames: CristalLedgerFrame[];
 }
 

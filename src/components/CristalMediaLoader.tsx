@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { FileArchive, Upload, ShieldCheck, CheckCircle2, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FileArchive, Upload, ShieldCheck, CheckCircle2, AlertTriangle, Volume2 } from 'lucide-react';
 import { extractZipArchive } from '../utils/zipBuilder';
 import { sha256Hex, computeMerkleRootHex } from '../engine/deterministicHash';
 import { CristalLedger, CristalManifest } from '../engine/types';
@@ -18,6 +18,7 @@ interface UnpackedCristalView {
   smtSalida: string;
   smt2: string;
   guionQomega: string;
+  audioUrl: string | null;
   entries: Array<{ name: string; bytes: number }>;
 }
 
@@ -25,6 +26,16 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
   const [unpacked, setUnpacked] = useState<UnpackedCristalView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeFileTab, setActiveFileTab] = useState<'manifest' | 'ledger' | 'smt2' | 'qomega'>('manifest');
+  const activeAudioUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (activeAudioUrlRef.current) {
+        URL.revokeObjectURL(activeAudioUrlRef.current);
+        activeAudioUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const inspectBlob = async (blob: Blob, filename: string) => {
     setError(null);
@@ -53,6 +64,19 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
           (!manifest?.merkleRoot || computedRoot === manifest.merkleRoot);
       }
 
+      if (activeAudioUrlRef.current) {
+        URL.revokeObjectURL(activeAudioUrlRef.current);
+        activeAudioUrlRef.current = null;
+      }
+
+      let audioUrl: string | null = null;
+      const audioBytes = files['audio.wav'];
+      if (audioBytes && audioBytes.length > 44) {
+        const safeAudio = new Uint8Array(audioBytes);
+        audioUrl = URL.createObjectURL(new Blob([safeAudio], { type: 'audio/wav' }));
+        activeAudioUrlRef.current = audioUrl;
+      }
+
       setUnpacked({
         filename,
         byteLength: buf.length,
@@ -63,6 +87,7 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
         smtSalida,
         smt2,
         guionQomega,
+        audioUrl,
         entries: Object.entries(files).map(([name, data]) => ({
           name,
           bytes: data.length,
@@ -95,8 +120,9 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
         </h2>
         <p className="mt-1 max-w-lg text-xs text-slate-400">
           Carga cualquier paquete <span className="font-mono text-slate-300">.cristal</span>{' '}
-          generado por Sintergia para descomprimir su manifiesto, comprobar su raíz Merkle de
-          cuadros y auditar su prueba SMT-LIBv2.
+          generado por Sintergia para descomprimir su manifiesto, escuchar la síntesis estéreo{' '}
+          <span className="font-mono text-slate-300">audio.wav</span>, comprobar su raíz Merkle y
+          auditar su prueba SMT-LIBv2.
         </p>
 
         <label className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-300">
@@ -160,9 +186,42 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
                   <span className="break-all text-sky-300">{unpacked.manifest.merkleRoot}</span>
                 </div>
               )}
+              {unpacked.manifest?.psiUnified && (
+                <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
+                  <span className="text-slate-400">ecuación Ψ_HELIX:</span>
+                  <span className="text-amber-300 tabular-nums">
+                    {unpacked.manifest.psiUnified.equation} · R₃₃={unpacked.manifest.psiUnified.sequentialR33Q16} (
+                    {unpacked.manifest.psiUnified.sequentialR33Decimal}) · p₀=
+                    {unpacked.manifest.psiUnified.dominantPrimeStart} · λ₀=
+                    {unpacked.manifest.psiUnified.wavelengthNmStart} nm ·{' '}
+                    {unpacked.manifest.psiUnified.freq432HzStart.toFixed(1)} Hz
+                  </span>
+                </div>
+              )}
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
+            {unpacked.audioUrl && (
+              <div className="cristal-panel-inset mt-4 flex flex-col gap-3 rounded-lg p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2.5 text-xs">
+                  <Volume2 className="h-4 w-4 shrink-0 text-amber-400" />
+                  <div>
+                    <div className="font-medium text-white">
+                      Síntesis determinista audio.wav (432 Hz + Formantes F₁/F₂)
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      PCM 16-bit estéreo · {unpacked.manifest?.psiUnified?.sampleRateHz ?? 22050} Hz
+                    </div>
+                  </div>
+                </div>
+                <audio
+                  controls
+                  src={unpacked.audioUrl}
+                  className="h-9 w-full max-w-sm accent-amber-400"
+                />
+              </div>
+            )}
+
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-7">
               {unpacked.entries.map((e) => (
                 <div key={e.name} className="cristal-panel-inset rounded-lg p-2.5 font-mono text-xs">
                   <div className="truncate text-slate-200">{e.name}</div>
@@ -209,6 +268,7 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
                         totalFrames: unpacked.ledger.totalFrames,
                         merkleRoot: unpacked.ledger.merkleRoot,
                         selloResonancia: unpacked.ledger.selloResonancia,
+                        sequentialR33Q16: unpacked.ledger.sequentialR33Q16,
                         sampleFrames: unpacked.ledger.frames.slice(0, 12),
                       }
                     : null,

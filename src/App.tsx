@@ -19,6 +19,7 @@ import {
   runZ3SemanticVerification,
 } from './engine/deterministic';
 import { HarmonicSynthesizer } from './engine/audioSynthesizer';
+import { evaluatePsiHelixForRecipe } from './engine/psiHelixMaster';
 import { recipeToQOmega } from './engine/qomegaParser';
 import { TeatroDimensionalCanvas } from './components/TeatroDimensionalCanvas';
 import { SintergiaCanvas } from './components/SintergiaCanvas';
@@ -29,8 +30,10 @@ import { Z3AuditModal } from './components/Z3AuditModal';
 import { RecipeCodeModal } from './components/RecipeCodeModal';
 import { RenderModal } from './components/RenderModal';
 import { CristalMediaLoader } from './components/CristalMediaLoader';
+import { PsiHelixUnifiedView } from './components/PsiHelixUnifiedView';
+import type { PrimitiveToken } from './data/runes';
 
-type StudioTab = 'teatro' | 'sintergia' | 'leyes' | 'visor';
+type StudioTab = 'teatro' | 'sintergia' | 'ecuacion' | 'leyes' | 'visor';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<StudioTab>('teatro');
@@ -69,6 +72,12 @@ export default function App() {
     [currentTime, recipe.vibration.beats, recipe.rhythm.tensionCurve, recipe.rhythm.dissipationK],
   );
 
+  // Tensor unificado Ψ_HELIX(t) evaluado una única vez por instante para los 6 canales sincrónicos
+  const psiState = useMemo(
+    () => evaluatePsiHelixForRecipe(recipe, currentTime),
+    [recipe, currentTime],
+  );
+
   // activeCues derivado con useMemo (nunca setActiveCues dentro de useEffect)
   const activeCues = useMemo(
     () => recipe.causeEffect.cues.filter((c) => Math.abs(c.t - currentTime) < 1.25),
@@ -78,7 +87,7 @@ export default function App() {
   const z3Report = useMemo(() => runZ3SemanticVerification(recipe), [recipe]);
   const qomegaScript = useMemo(() => recipeToQOmega(recipe), [recipe]);
 
-  // Gestión del sintetizador pitagórico 432 Hz
+  // Gestión del sintetizador pitagórico 432 Hz acoplado a Ψ_HELIX(t)
   useEffect(() => {
     if (!synthRef.current) {
       synthRef.current = new HarmonicSynthesizer();
@@ -94,9 +103,9 @@ export default function App() {
 
   useEffect(() => {
     if (isPlaying && synthRef.current) {
-      synthRef.current.update(tension, recipe.rhythm.dissipationK, currentTime);
+      synthRef.current.update(tension, recipe.rhythm.dissipationK, currentTime, psiState);
     }
-  }, [isPlaying, tension, recipe.rhythm.dissipationK, currentTime]);
+  }, [isPlaying, tension, recipe.rhythm.dissipationK, currentTime, psiState]);
 
   useEffect(() => {
     if (!isPlaying || isMuted || activeCues.length === 0) return;
@@ -104,9 +113,9 @@ export default function App() {
     const cueKey = `${recipe.id}:${latest.t}:${latest.track}`;
     if (lastChimedCueRef.current !== cueKey) {
       lastChimedCueRef.current = cueKey;
-      synthRef.current?.triggerCueChime(tension);
+      synthRef.current?.triggerCueChime(tension, psiState.musica432.fundamentalHz);
     }
-  }, [activeCues, isMuted, isPlaying, recipe.id, tension]);
+  }, [activeCues, isMuted, isPlaying, recipe.id, tension, psiState.musica432.fundamentalHz]);
 
   // Bucle requestAnimationFrame limpio: se detiene cuando !isPlaying
   useEffect(() => {
@@ -165,20 +174,27 @@ export default function App() {
     setActiveTab('visor');
   }, []);
 
+  const handleAuditionPrime = useCallback((token: PrimitiveToken) => {
+    if (!synthRef.current) {
+      synthRef.current = new HarmonicSynthesizer();
+    }
+    synthRef.current.auditionPrimeToken(token);
+  }, []);
+
   const slug = recipe.id === 'caperucita-cap-01' ? 'caperucita-cap1' : recipe.id;
 
   return (
     <div className="min-h-screen bg-[#060913] text-slate-100">
       {/* Barra superior de 3 zonas */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060913]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-5 py-3.5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-3.5">
           {/* Zona 1: Marca */}
           <div className="shrink-0 whitespace-nowrap">
             <span className="font-display text-lg font-bold tracking-wide text-white">
               Cristal Cómics
             </span>
             <span className="ml-2.5 hidden font-mono text-xs text-slate-400 sm:inline">
-              · Sintergia 8 Leyes
+              · Sintergia Ψ_HELIX
             </span>
           </div>
 
@@ -191,6 +207,7 @@ export default function App() {
               [
                 ['teatro', 'Teatro 3D'],
                 ['sintergia', 'Sintergia Vivo'],
+                ['ecuacion', 'Ecuación Ψ_HELIX'],
                 ['leyes', '8 Leyes y Z3'],
                 ['visor', 'Visor .cristal'],
               ] as const
@@ -243,7 +260,7 @@ export default function App() {
             </select>
 
             <span className="font-mono text-xs text-slate-400 tabular-nums">
-              {recipe.vibration.fps} fps · {recipe.vibration.beats.length} beats
+              {recipe.vibration.fps} fps · p={psiState.dominantToken.prime} ({psiState.musica432.fundamentalHz.toFixed(0)} Hz)
             </span>
           </div>
 
@@ -302,6 +319,7 @@ export default function App() {
                   tension={tension}
                   activeCues={activeCues}
                   isPlaying={isPlaying}
+                  psiState={psiState}
                   onSnapshot={setSnapshotUrl}
                 />
                 <SintergiaCanvas
@@ -309,6 +327,7 @@ export default function App() {
                   currentTime={currentTime}
                   tension={tension}
                   isPlaying={isPlaying}
+                  psiState={psiState}
                 />
               </div>
             ) : activeTab === 'teatro' ? (
@@ -318,6 +337,7 @@ export default function App() {
                 tension={tension}
                 activeCues={activeCues}
                 isPlaying={isPlaying}
+                psiState={psiState}
                 onSnapshot={setSnapshotUrl}
               />
             ) : (
@@ -326,6 +346,7 @@ export default function App() {
                 currentTime={currentTime}
                 tension={tension}
                 isPlaying={isPlaying}
+                psiState={psiState}
               />
             )}
 
@@ -379,6 +400,19 @@ export default function App() {
               onOpenZ3Modal={() => setZ3ModalOpen(true)}
             />
           </section>
+        )}
+
+        {activeTab === 'ecuacion' && (
+          <PsiHelixUnifiedView
+            psiState={psiState}
+            currentTime={currentTime}
+            durationSec={durationSec}
+            isPlaying={isPlaying}
+            tension={tension}
+            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onSeek={(t) => setCurrentTime(Math.max(0, Math.min(durationSec, t)))}
+            onAuditionToken={handleAuditionPrime}
+          />
         )}
 
         {activeTab === 'leyes' && (

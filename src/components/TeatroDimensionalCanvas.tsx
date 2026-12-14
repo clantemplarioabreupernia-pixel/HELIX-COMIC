@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Camera, RotateCcw } from 'lucide-react';
 import { Beat, Cue, Layer, Recipe } from '../comic.schema';
 import { XorShift32 } from '../engine/deterministic';
+import { evaluatePsiHelixForRecipe, PsiHelixFrameState } from '../engine/psiHelixMaster';
 import { resolveSceneForRecipeBeat, STORYBOOK_ASSETS } from '../motor/storybookAssets';
 
 interface TeatroDimensionalCanvasProps {
@@ -11,6 +12,7 @@ interface TeatroDimensionalCanvasProps {
   tension: number;
   activeCues: Cue[];
   isPlaying: boolean;
+  psiState?: PsiHelixFrameState;
   onSnapshot?: (dataUrl: string) => void;
 }
 
@@ -285,6 +287,7 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
   tension,
   activeCues,
   isPlaying,
+  psiState,
   onSnapshot,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -292,14 +295,20 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
   const userOrbitRef = useRef({ yaw: 0, pitch: 0, zoom: 0, dragging: false, lastX: 0, lastY: 0 });
   const [contextLost, setContextLost] = useState(false);
 
+  const resolvedPsi = useMemo(
+    () => psiState ?? evaluatePsiHelixForRecipe(recipe, currentTime),
+    [psiState, recipe, currentTime],
+  );
+
   // Refs de estado vivo para leer a 60fps sin recrear la escena ni disparar setState en rAF
   const liveStateRef = useRef({
     recipe,
     currentTime,
     tension,
     isPlaying,
+    psi: resolvedPsi,
   });
-  liveStateRef.current = { recipe, currentTime, tension, isPlaying };
+  liveStateRef.current = { recipe, currentTime, tension, isPlaying, psi: resolvedPsi };
 
   const activeBeat = useMemo(
     () => findActiveBeat(recipe.vibration.beats, currentTime),
@@ -540,7 +549,7 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
     const startClock = performance.now();
     const renderLoop = (nowMs: number) => {
       rafId = requestAnimationFrame(renderLoop);
-      const { recipe: curRecipe, currentTime: curT, tension: curTension, isPlaying: playing } =
+      const { recipe: curRecipe, currentTime: curT, tension: curTension, isPlaying: playing, psi } =
         liveStateRef.current;
 
       if (
@@ -558,59 +567,68 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
         loadedTextures[activeAssetUrlRef.current] ??
         loadedTextures[STORYBOOK_ASSETS.caperucita_bosque.imageUrl];
 
-      // Atmósfera cromática adaptada a tensión dramática
+      // Atmósfera cromática unificada con el Canal 1 (Cauchy λ_k) y tensión dramática
+      const psiColor = new THREE.Color(psi.imagenCauchy.hex);
+      const rimColor = new THREE.Color(psi.imagenCauchy.rimHex);
       skyUniforms.uTime.value = uTime;
       skyUniforms.uTension.value = curTension;
       skyUniforms.uSkyHorizon.value
         .set('#13223b')
-        .lerp(new THREE.Color('#3d151b'), curTension * 0.72);
+        .lerp(psiColor, 0.25 + curTension * 0.45);
       skyUniforms.uRayColor.value
-        .set('#38bdf8')
-        .lerp(new THREE.Color('#f59e0b'), 0.35 + curTension * 0.65);
+        .copy(rimColor)
+        .lerp(new THREE.Color('#f59e0b'), 0.35 + curTension * 0.45);
 
-      // Cámara coreografiada desde causeEffect.tracks + órbita manual
+      // Cámara 6D: keyframes + Bloch/Toric-Kalman offset + órbita manual
       const [trackX, trackY, trackZ] = interpolateCameraTrack(curRecipe, curT);
+      const [blochCamX, blochCamY, blochCamZ] = psi.video6D.cameraOffset;
       const orbit = userOrbitRef.current;
       const breathX = prefersReducedMotion ? 0 : Math.sin(uTime * 0.45) * 0.14;
       const breathY = prefersReducedMotion ? 0 : Math.cos(uTime * 0.38) * 0.09;
 
-      const targetCamX = trackX * 1.45 + orbit.yaw * 2.8 + breathX;
-      const targetCamY = trackY * 1.2 + orbit.pitch * 1.8 + breathY + 0.12;
-      const targetCamZ = Math.max(2.6, Math.min(12.5, trackZ * 0.78 + orbit.zoom));
+      const targetCamX = trackX * 1.45 + blochCamX * 1.1 + orbit.yaw * 2.8 + breathX;
+      const targetCamY = trackY * 1.2 + blochCamY * 0.9 + orbit.pitch * 1.8 + breathY + 0.12;
+      const targetCamZ = Math.max(2.6, Math.min(12.5, trackZ * 0.78 + blochCamZ + orbit.zoom));
 
       camera.position.x += (targetCamX - camera.position.x) * 0.08;
       camera.position.y += (targetCamY - camera.position.y) * 0.08;
       camera.position.z += (targetCamZ - camera.position.z) * 0.08;
-      camera.lookAt(trackX * 0.35, trackY * 0.25, -1.2);
+      camera.lookAt(trackX * 0.35 + blochCamX * 0.25, trackY * 0.25, -1.2);
 
-      // Capas 2.5D con paralaje vivo y Cauchy
+      // Capas 2.5D con paralaje vivo y dispersión espectral Cauchy
       for (const item of layerItems) {
         item.uniforms.uMap.value = activeTex;
         item.uniforms.uTime.value = uTime;
-        item.uniforms.uTension.value = curTension;
+        item.uniforms.uTension.value = curTension + psi.imagenCauchy.subsurfaceScatter * 0.18;
+        (item.uniforms.uTint.value as THREE.Color).lerp(psiColor, 0.06);
         const pFactor = (1.0 - item.layer.depth) * 0.04;
         (item.uniforms.uParallax.value as THREE.Vector2).set(
           -camera.position.x * pFactor * 0.15,
           -camera.position.y * pFactor * 0.15,
         );
-        item.mesh.rotation.y = Math.sin(uTime * 0.25 + item.index) * 0.025 * (0.4 + curTension);
+        const mirrorDir = psi.verdadMerkle.mirrorParity === -33 ? -1 : 1;
+        item.mesh.rotation.y =
+          mirrorDir * Math.sin(uTime * 0.25 + item.index) * 0.025 * (0.4 + curTension);
       }
 
-      // Prisma cristalino central
+      // Prisma cristalino central acoplado a Polaridad (±33), Formantes (jawOpen) y Bloch Spinor
+      const spinDir = psi.verdadMerkle.mirrorParity === -33 ? -1 : 1;
       crystalUniforms.uTime.value = uTime;
       crystalUniforms.uTension.value = curTension;
-      crystalUniforms.uCoreColor.value
-        .set('#38bdf8')
-        .lerp(new THREE.Color('#ef4444'), curTension * 0.8);
-      crystalMesh.rotation.y = uTime * (0.35 + curTension * 0.5);
-      crystalMesh.rotation.x = Math.sin(uTime * 0.5) * 0.28;
+      crystalUniforms.uCoreColor.value.copy(psiColor).lerp(rimColor, curTension * 0.5);
+      crystalMesh.rotation.y = spinDir * uTime * (0.35 + curTension * 0.5);
+      crystalMesh.rotation.x = Math.sin(uTime * 0.5) * 0.28 + psi.video6D.blochSpinor[1] * 0.25;
+      crystalMesh.scale.setScalar(1.0 + psi.vozFormantes.jawOpen * 0.55);
       crystalMesh.position.y = -0.15 + Math.sin(uTime * 1.2) * 0.1;
 
-      ringMesh.rotation.z = -uTime * 0.25;
-      ringMesh.scale.setScalar(1.0 + curTension * 0.25);
+      ringMesh.rotation.z = -spinDir * uTime * 0.25;
+      ringMesh.rotation.y = psi.video6D.fibonacciThetaRad * 0.25;
+      ringMesh.scale.setScalar(1.0 + curTension * 0.25 + psi.vozFormantes.jawOpen * 0.2);
 
       particleUniforms.uTime.value = uTime;
       particleUniforms.uTension.value = curTension;
+      particleUniforms.uColorCool.value.copy(psiColor);
+      particleUniforms.uColorWarm.value.copy(rimColor);
 
       renderer.render(scene, camera);
     };
@@ -721,11 +739,11 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
       {/* Subtítulo narrativo editorial en pie del escenario */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-transparent px-5 pt-10 pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-slate-400">
-          <span className="font-mono uppercase tracking-wider text-amber-400">
-            Acto {activeBeat.act} · {activeAsset.title}
+          <span className="font-mono tracking-wide text-amber-400">
+            Acto {activeBeat.act} · {activeAsset.title} · p={resolvedPsi.dominantToken.prime} ({resolvedPsi.dominantToken.glyph} {resolvedPsi.vozFormantes.phoneme})
           </span>
           <span className="font-mono tabular-nums text-slate-300">
-            Tensión {(tension * 100).toFixed(0)}% · {recipe.dimensioning.layers.length} capas
+            λ={resolvedPsi.imagenCauchy.wavelengthNm} nm · {resolvedPsi.musica432.fundamentalHz.toFixed(1)} Hz · Q16 {resolvedPsi.psiMasterQ16}
             {activeCues.length > 0 ? ` · Cue ${activeCues[activeCues.length - 1].track}` : ''}
           </span>
         </div>
