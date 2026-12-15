@@ -1,15 +1,17 @@
 // src/engine/audioSynthesizer.ts
-// Sintetizador Armónico Pitagórico 432 Hz + Formantes Vocales (F1/F2) en tiempo real desde Ψ_HELIX(t)
+// Sintetizador Acustico P33 Cero Pitagoras + Formantes Vocales (F1/F2) - Galdr Records
 
 import type { PrimitiveToken } from '../data/runes';
 import type { PsiHelixFrameState } from './psiHelixMaster';
+
+const P33_PRIME_CARRIERS = Array.of(137, 131, 127, 113, 109, 107, 103, 101, 97, 89, 83, 79, 73, 71, 67, 61, 59, 53, 47, 43, 41, 37, 31, 29, 23, 19, 17, 13, 11, 7, 5, 3, 2);
 
 export class HarmonicSynthesizer {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private oscRoot: OscillatorNode | null = null;
-  private oscFifth: OscillatorNode | null = null;
-  private oscOctave: OscillatorNode | null = null;
+  private oscPrimeHarmonic: OscillatorNode | null = null;
+  private oscUpperPrime: OscillatorNode | null = null;
   private oscFormant: OscillatorNode | null = null;
   private formantFilter: BiquadFilterNode | null = null;
   private filter: BiquadFilterNode | null = null;
@@ -21,16 +23,13 @@ export class HarmonicSynthesizer {
     if (typeof window === 'undefined') return false;
     if (this.ctx) return true;
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return false;
       this.ctx = new AudioCtx();
-
       this.filter = this.ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
-      this.filter.frequency.value = 920;
-      this.filter.Q.value = 1.6;
+      this.filter.frequency.value = 960;
+      this.filter.Q.value = 1.8;
 
       this.formantFilter = this.ctx.createBiquadFilter();
       this.formantFilter.type = 'bandpass';
@@ -38,8 +37,6 @@ export class HarmonicSynthesizer {
       this.formantFilter.Q.value = 4.2;
 
       this.pannerLfo = this.ctx.createStereoPanner();
-      this.pannerLfo.pan.value = 0;
-
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.0;
 
@@ -48,185 +45,114 @@ export class HarmonicSynthesizer {
       this.pannerLfo.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
       return true;
-    } catch {
-      return false;
-    }
+    } catch { return false; }
   }
 
   start(): void {
-    if (this.isPlaying) return;
-    if (!this.ensureContext() || !this.ctx || !this.filter || !this.formantFilter || !this.masterGain) {
-      return;
-    }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
-
+    if (this.isPlaying || !this.ensureContext() || !this.ctx || !this.filter || !this.formantFilter || !this.masterGain) return;
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
     const now = this.ctx.currentTime;
+
     this.oscRoot = this.ctx.createOscillator();
-    this.oscFifth = this.ctx.createOscillator();
-    this.oscOctave = this.ctx.createOscillator();
+    this.oscPrimeHarmonic = this.ctx.createOscillator();
+    this.oscUpperPrime = this.ctx.createOscillator();
     this.oscFormant = this.ctx.createOscillator();
 
     this.oscRoot.type = 'sine';
-    this.oscFifth.type = 'triangle';
-    this.oscOctave.type = 'sine';
+    this.oscPrimeHarmonic.type = 'triangle';
+    this.oscUpperPrime.type = 'sawtooth';
     this.oscFormant.type = 'sawtooth';
 
-    this.oscRoot.frequency.setValueAtTime(216, now);
-    this.oscFifth.frequency.setValueAtTime(324, now);
-    this.oscOctave.frequency.setValueAtTime(432, now);
-    this.oscFormant.frequency.setValueAtTime(144, now);
+    // Afinacion P33 Cero Pitagoras: Base 137 Hz * razones primas puras (7/4, 11/4)
+    this.oscRoot.frequency.setValueAtTime(137, now);
+    this.oscPrimeHarmonic.frequency.setValueAtTime(137 * (7 / 4), now);
+    this.oscUpperPrime.frequency.setValueAtTime(137 * (11 / 4), now);
+    this.oscFormant.frequency.setValueAtTime(73, now);
 
-    const g1 = this.ctx.createGain();
-    const g2 = this.ctx.createGain();
-    const g3 = this.ctx.createGain();
-    const gFormant = this.ctx.createGain();
-    g1.gain.value = 0.50;
-    g2.gain.value = 0.24;
-    g3.gain.value = 0.16;
-    gFormant.gain.value = 0.18;
+    const g1 = this.ctx.createGain(); g1.gain.value = 0.50;
+    const g2 = this.ctx.createGain(); g2.gain.value = 0.24;
+    const g3 = this.ctx.createGain(); g3.gain.value = 0.14;
+    const gFormant = this.ctx.createGain(); gFormant.gain.value = 0.18;
 
     this.oscRoot.connect(g1).connect(this.filter);
-    this.oscFifth.connect(g2).connect(this.filter);
-    this.oscOctave.connect(g3).connect(this.filter);
+    this.oscPrimeHarmonic.connect(g2).connect(this.filter);
+    this.oscUpperPrime.connect(g3).connect(this.filter);
     this.oscFormant.connect(gFormant).connect(this.formantFilter);
 
-    this.oscRoot.start(now);
-    this.oscFifth.start(now);
-    this.oscOctave.start(now);
-    this.oscFormant.start(now);
-
+    this.oscRoot.start(now); this.oscPrimeHarmonic.start(now);
+    this.oscUpperPrime.start(now); this.oscFormant.start(now);
     this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.06, now, 0.15);
     this.isPlaying = true;
   }
 
   stop(): void {
-    if (!this.isPlaying || !this.ctx || !this.masterGain) {
-      this.isPlaying = false;
-      return;
-    }
+    if (!this.isPlaying || !this.ctx || !this.masterGain) { this.isPlaying = false; return; }
     const now = this.ctx.currentTime;
     this.masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
-    const r = this.oscRoot;
-    const f = this.oscFifth;
-    const o = this.oscOctave;
-    const fm = this.oscFormant;
+    const nodes = Array.of(this.oscRoot, this.oscPrimeHarmonic, this.oscUpperPrime, this.oscFormant);
     setTimeout(() => {
-      try {
-        r?.stop();
-        f?.stop();
-        o?.stop();
-        fm?.stop();
-        r?.disconnect();
-        f?.disconnect();
-        o?.disconnect();
-        fm?.disconnect();
-      } catch {
-        // Ignorar si ya fueron detenidos
-      }
+      nodes.forEach((n) => { try { n?.stop(); n?.disconnect(); } catch { /* noop */ } });
     }, 180);
-    this.oscRoot = null;
-    this.oscFifth = null;
-    this.oscOctave = null;
-    this.oscFormant = null;
+    this.oscRoot = null; this.oscPrimeHarmonic = null; this.oscUpperPrime = null; this.oscFormant = null;
     this.isPlaying = false;
   }
 
   setMuted(muted: boolean): void {
     this.isMuted = muted;
     if (this.ctx && this.masterGain) {
-      const now = this.ctx.currentTime;
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : this.isPlaying ? 0.06 : 0, now, 0.08);
+      this.masterGain.gain.setTargetAtTime(muted ? 0 : this.isPlaying ? 0.06 : 0, this.ctx.currentTime, 0.08);
     }
   }
 
-  update(
-    tension: number,
-    dissipationK: number,
-    tSec: number,
-    psiState?: PsiHelixFrameState,
-  ): void {
-    if (!this.isPlaying || !this.ctx || !this.filter || !this.masterGain) return;
-    if (!this.oscRoot || !this.oscFifth || !this.oscOctave) return;
-
+  update(tension: number, dissipationK: number, tSec: number, psiState?: PsiHelixFrameState): void {
+    if (!this.isPlaying || !this.ctx || !this.filter || !this.masterGain || !this.oscRoot || !this.oscPrimeHarmonic || !this.oscUpperPrime) return;
     const now = this.ctx.currentTime;
     const clampedTension = Math.max(0, Math.min(1, tension));
-    const decay =
-      psiState?.musica432.dampingEnvelope ??
-      Math.exp(-2 * dissipationK * Math.min(10, tSec * 0.03));
+    const decay = psiState?.musica432.dampingEnvelope ?? Math.exp(-2 * dissipationK * Math.min(10, tSec * 0.03));
 
-    if (psiState) {
-      // Conducción 100% unificada desde la Ecuación Maestra Ψ_HELIX(t)
-      const rootHz = Math.max(80, psiState.musica432.octaveHz); // sub-octava cálida (f_k / 2)
-      const fifthHz = Math.max(120, psiState.musica432.fundamentalHz);
-      const dualHz = Math.max(160, psiState.musica432.dualPrimeHz);
+    const primeIdx = Math.min(P33_PRIME_CARRIERS.length - 1, Math.floor(clampedTension * 12));
+    const primeBase = P33_PRIME_CARRIERS[primeIdx] * (psiState ? 1.5 : 1.0);
 
-      this.oscRoot.frequency.setTargetAtTime(rootHz, now, 0.11);
-      this.oscFifth.frequency.setTargetAtTime(fifthHz, now, 0.11);
-      this.oscOctave.frequency.setTargetAtTime(dualHz, now, 0.13);
+    this.oscRoot.frequency.setTargetAtTime(Math.max(73, primeBase), now, 0.11);
+    this.oscPrimeHarmonic.frequency.setTargetAtTime(Math.max(113, primeBase * (7 / 4)), now, 0.11);
+    this.oscUpperPrime.frequency.setTargetAtTime(Math.max(157, primeBase * (11 / 4)), now, 0.13);
 
-      if (this.oscFormant && this.formantFilter) {
-        this.oscFormant.frequency.setTargetAtTime(rootHz * 0.5, now, 0.12);
-        const fCenter = Math.max(220, Math.min(2800, (psiState.vozFormantes.f1Hz + psiState.vozFormantes.f2Hz) * 0.5));
-        this.formantFilter.frequency.setTargetAtTime(fCenter, now, 0.1);
-        this.formantFilter.Q.setTargetAtTime(2.5 + psiState.vozFormantes.jawOpen * 8, now, 0.1);
-      }
-      if (this.pannerLfo) {
-        const pan = Math.max(-0.55, Math.min(0.55, psiState.video6D.blochSpinor[0] * 0.45));
-        this.pannerLfo.pan.setTargetAtTime(pan, now, 0.14);
-      }
-    } else {
-      const baseHz = 144 + clampedTension * 72;
-      this.oscRoot.frequency.setTargetAtTime(baseHz, now, 0.12);
-      this.oscFifth.frequency.setTargetAtTime(baseHz * 1.5, now, 0.12);
-      this.oscOctave.frequency.setTargetAtTime(baseHz * (clampedTension > 0.72 ? 2.25 : 3.0), now, 0.14);
+    if (this.oscFormant && this.formantFilter && psiState) {
+      this.oscFormant.frequency.setTargetAtTime(primeBase * 0.5, now, 0.12);
+      const fCenter = Math.max(220, Math.min(2800, (psiState.vozFormantes.f1Hz + psiState.vozFormantes.f2Hz) * 0.5));
+      this.formantFilter.frequency.setTargetAtTime(fCenter, now, 0.1);
+      this.formantFilter.Q.setTargetAtTime(2.5 + psiState.vozFormantes.jawOpen * 8, now, 0.1);
+    }
+    if (this.pannerLfo && psiState) {
+      this.pannerLfo.pan.setTargetAtTime(Math.max(-0.55, Math.min(0.55, psiState.video6D.blochSpinor[0] * 0.45)), now, 0.14);
     }
 
-    const cutoff = 420 + clampedTension * 1850 * decay;
-    this.filter.frequency.setTargetAtTime(cutoff, now, 0.12);
-
-    const targetGain = this.isMuted ? 0 : 0.036 + clampedTension * 0.052 * (0.7 + 0.3 * decay);
-    this.masterGain.gain.setTargetAtTime(targetGain, now, 0.1);
+    this.filter.frequency.setTargetAtTime(420 + clampedTension * 1950 * decay, now, 0.12);
+    this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.036 + clampedTension * 0.055 * (0.7 + 0.3 * decay), now, 0.1);
   }
 
   triggerCueChime(tension = 0.5, freqOverride?: number): void {
-    if (this.isMuted) return;
-    if (!this.ensureContext() || !this.ctx) return;
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
+    if (this.isMuted || !this.ensureContext() || !this.ctx) return;
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      const freq = freqOverride ?? 432 + Math.max(0, Math.min(1, tension)) * 324;
+      osc.type = 'triangle';
+      const freq = freqOverride ?? 137 * (1 + Math.max(0, Math.min(1, tension)) * (7 / 4));
       osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.28);
-
+      osc.frequency.exponentialRampToValueAtTime(freq * (11 / 8), now + 0.28);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(0.05, now + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.48);
-    } catch {
-      // Silencio seguro si no hay interacción previa
-    }
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.48);
+    } catch { /* noop */ }
   }
 
-  /**
-   * Audiciona instantáneamente un primo P_33 unificado (tono 432 Hz + formante vocal F1/F2 + polaridad Cauchy).
-   */
   auditionPrimeToken(token: PrimitiveToken): void {
-    if (this.isMuted) return;
-    if (!this.ensureContext() || !this.ctx) return;
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
+    if (this.isMuted || !this.ensureContext() || !this.ctx) return;
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
     try {
       const now = this.ctx.currentTime;
       const carrier = this.ctx.createOscillator();
@@ -235,14 +161,10 @@ export class HarmonicSynthesizer {
       const bp = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
 
-      carrier.type = 'sine';
-      carrier.frequency.setValueAtTime(token.frequency432Hz, now);
-
-      harmonic.type = 'triangle';
-      harmonic.frequency.setValueAtTime(token.frequency432Hz * 1.5, now);
-
-      formantOsc.type = 'sawtooth';
-      formantOsc.frequency.setValueAtTime(token.frequency432Hz * 0.25, now);
+      const pFreq = token.prime * 3.0; // Frecuencia prima pura Cero Pitagoras
+      carrier.type = 'sine'; carrier.frequency.setValueAtTime(pFreq, now);
+      harmonic.type = 'triangle'; harmonic.frequency.setValueAtTime(pFreq * (7 / 4), now);
+      formantOsc.type = 'sawtooth'; formantOsc.frequency.setValueAtTime(pFreq * 0.5, now);
 
       bp.type = 'bandpass';
       bp.frequency.setValueAtTime(token.formants.f1Hz, now);
@@ -253,24 +175,15 @@ export class HarmonicSynthesizer {
       gain.gain.exponentialRampToValueAtTime(0.09, now + 0.04);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
 
-      const gForm = this.ctx.createGain();
-      gForm.gain.value = 0.28;
-      const gHarm = this.ctx.createGain();
-      gHarm.gain.value = 0.22;
+      const gForm = this.ctx.createGain(); gForm.gain.value = 0.28;
+      const gHarm = this.ctx.createGain(); gHarm.gain.value = 0.22;
 
-      carrier.connect(gain);
-      harmonic.connect(gHarm).connect(gain);
+      carrier.connect(gain); harmonic.connect(gHarm).connect(gain);
       formantOsc.connect(bp).connect(gForm).connect(gain);
       gain.connect(this.ctx.destination);
 
-      carrier.start(now);
-      harmonic.start(now);
-      formantOsc.start(now);
-      carrier.stop(now + 0.75);
-      harmonic.stop(now + 0.75);
-      formantOsc.stop(now + 0.75);
-    } catch {
-      // Silencio seguro
-    }
+      carrier.start(now); harmonic.start(now); formantOsc.start(now);
+      carrier.stop(now + 0.75); harmonic.stop(now + 0.75); formantOsc.stop(now + 0.75);
+    } catch { /* noop */ }
   }
 }

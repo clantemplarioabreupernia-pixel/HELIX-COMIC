@@ -7,6 +7,40 @@
 import { Recipe, EJEMPLO_CAPERUCITA } from '../comic.schema';
 
 export const RECIPE_PRESETS: Record<string, Recipe> = {
+    'galdr-teaser-00': {
+    ...EJEMPLO_CAPERUCITA,
+    id: 'galdr-teaser-00',
+    mentalism: { seed: 13733, generator: 'xorshift32' },
+    vibration: {
+      durationMs: 45000,
+      fps: 60,
+      beats: [
+        { t: 0, tension: 0.25, act: 1, label: 'Hallazgo en hielo glaciar (137 Hz)' },
+        { t: 12, tension: 0.55, act: 2, label: 'Encendido consola analógica 70s' },
+        { t: 24, tension: 0.80, act: 2, label: 'Despertar isocórico del elenco' },
+        { t: 36, tension: 1.00, act: 3, label: 'Explosión Rock Nórdico P33' },
+      ],
+    },
+    output: { videoFile: 'galdr_teaser_origen_00.mp4', fps: 60, durationMs: 45000, hasDepth: true },
+  },
+  'galdr-ep01': {
+    ...EJEMPLO_CAPERUCITA,
+    id: 'galdr-ep01',
+    mentalism: { seed: 33137, generator: 'xorshift32' },
+    vibration: {
+      durationMs: 150000,
+      fps: 60,
+      beats: [
+        { t: 0, tension: 0.25, act: 1, label: 'Cabina 70: Vibración 137 Hz' },
+        { t: 18, tension: 0.35, act: 1, label: 'Snorri despierta del hielo' },
+        { t: 45, tension: 0.45, act: 2, label: 'Noticiero del Thing y Leyes Grágás' },
+        { t: 75, tension: 0.60, act: 2, label: 'Fafnir Jr. Psicoanálisis + Caos Björn' },
+        { t: 105, tension: 0.85, act: 3, label: 'Freja-Völva invoca runa Galdr' },
+        { t: 125, tension: 1.00, act: 3, label: 'Cierre Los Skalds del Caos P33' },
+      ],
+    },
+    output: { videoFile: 'galdr_piloto_01.mp4', fps: 60, durationMs: 150000, hasDepth: true },
+  },
   'caperucita-cap-01': EJEMPLO_CAPERUCITA,
 
   'austro-reloj-dimensional': {
@@ -324,3 +358,5 @@ export const RECIPE_PRESETS: Record<string, Recipe> = {
     },
   },
 };
+
+

@@ -37,8 +37,8 @@ type StudioTab = 'teatro' | 'sintergia' | 'ecuacion' | 'leyes' | 'visor';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<StudioTab>('teatro');
-  const [splitStage, setSplitStage] = useState(false);
-  const [recipe, setRecipe] = useState<Recipe>(EJEMPLO_CAPERUCITA);
+  const [splitStage, setSplitStage] = useState(true);
+  const [recipe, setRecipe] = useState<Recipe>(RECIPE_PRESETS['galdr-teaser-00'] ?? EJEMPLO_CAPERUCITA);
 
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -460,3 +460,4 @@ export default function App() {
     </div>
   );
 }
+
