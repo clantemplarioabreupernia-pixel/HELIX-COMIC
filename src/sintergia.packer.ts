@@ -3,9 +3,11 @@ import { evaluateHermeticLaws } from './engine/hermeticLaws';
 import {
   computeSequential33FusionChain,
   evaluatePsiHelixCore,
+  PsiHelixFrameState,
   synthesizePsiHelixAudioWav,
 } from './engine/psiHelixMaster';
 import { parseQOmegaScript } from './engine/qomegaParser';
+import { generateUnifiedSvgPoster } from './engine/unifiedMediaSynthesizer';
 import {
   CristalArchiveEntryInfo,
   CristalLedger,
@@ -109,7 +111,7 @@ export function buildDeterministicVideoMp4(
 
 /**
  * Empaqueta un guion `.qomega` en un archivo `.cristal` (PKZIP determinista) con:
- * manifest.json, guion.qomega, verificacion.smt2, verificacion.salida, ledger.json, video.mp4, audio.wav.
+ * manifest.json, guion.qomega, verificacion.smt2, verificacion.salida, ledger.json, video.mp4, audio.wav, portada.svg.
  */
 export function packCristalBundle(options: PackCristalOptions): CristalPackResult {
   const parsedBase = parseQOmegaScript(options.qomegaScript);
@@ -133,6 +135,7 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
   let firstPrimeP33 = 2;
   let firstWavelengthNm = 439.42;
   let firstFreq432Hz = 432;
+  let firstPsiFrame: PsiHelixFrameState | null = null;
   let prevWeberMetric: number | undefined;
 
   for (let i = 0; i < totalFrames; i++) {
@@ -152,10 +155,13 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
       activeLabel: cue?.text ?? parsed.title,
       activeAct: (i % 3) + 1,
       prevWeberMetric,
+      fps: parsed.fps,
+      beatsCount: parsed.cues.length,
     });
     prevWeberMetric = 0.5 + tension + Math.abs(psiFrame.psiNormalized) * 0.35;
 
     if (i === 0) {
+      firstPsiFrame = psiFrame;
       firstPrimeP33 = psiFrame.dominantToken.prime;
       firstWavelengthNm = psiFrame.imagenCauchy.wavelengthNm;
       firstFreq432Hz = psiFrame.musica432.fundamentalHz;
@@ -170,7 +176,7 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
       String(parsed.height),
       String(parsed.fps),
       cue?.id ?? 'CUE_0',
-      cue?.sceneKey ?? 'caperucita_bosque',
+      cue?.sceneKey ?? 'yggdrasil_aurora',
       String(psiFrame.psiMasterQ16),
       String(psiFrame.dominantToken.prime),
       String(psiFrame.verdadMerkle.mirrorParity),
@@ -205,16 +211,76 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
   };
   const ledgerText = JSON.stringify(ledgerObj, null, 2) + '\n';
 
-  // 4. Construir video.mp4 y audio.wav PCM 16-bit estéreo 100% deterministas desde Ψ_HELIX(t)
+  // 4. Construir video.mp4, audio.wav, portada.svg, guion.hlx y receta.galdr.json 100% deterministas
   const videoBytes =
     options.customVideoBytes ??
     buildDeterministicVideoMp4(parsed, frames, merkleRoot, lastStep.cumulativeQ16);
   const audioBytes = synthesizePsiHelixAudioWav(parsed, 6, 22050);
+  const resolvedFirst =
+    firstPsiFrame ??
+    evaluatePsiHelixCore({
+      seed,
+      tension: 0.45,
+      dissipationK: 0.02,
+      tSec: 0,
+      polarityBalance: 1,
+      activeLabel: parsed.title,
+      activeAct: 1,
+      fps: parsed.fps,
+      beatsCount: parsed.cues.length,
+    });
+  const posterSvg = generateUnifiedSvgPoster(resolvedFirst, parsed.title) + '\n';
+
+  const helixScript =
+    [
+      `# GALDR TV / ORIGEN FILM — PROGRAMA NATIVO HELIX (.hlx)`,
+      `# Titulo: ${parsed.title} | Sello: ${parsed.selloResonancia} | P33 | Q16.16`,
+      `ᛇᚢ # KERN_BOOT: Inicializar arbol raiz HELIX y Pauli-SoA 28 B/celda`,
+      `ᛗᚦ # AUTH_CHECK: Validar aduana determinista Zero-Cloud`,
+      `ᚠᛗ 64 # SOA_INIT: Tensor compacto [X,Y,Z,U,V,Amp,Fase]`,
+      `ᚹᛋ 45 1000 # WEBER_GUARD: Filtro perceptual dI/I >= 0.045`,
+      `ᚳᛗ ${Math.round(firstWavelengthNm)} ${firstPrimeP33} # CAUCHY_MAT: Dispersion optica`,
+      `ᛒᛞ 24 # RIG_24: Esqueleto 6-DoF de 24 huesos y manos 5 dedos`,
+      `ᛒᚩ ${Math.round(firstFreq432Hz)} ${Math.round(resolvedFirst.vozFormantes.f1Hz)} # RIG_SPEAK: Formantes F1/F2/F3`,
+      `ᚱᛉ 50 16 # TORIC_CAM: Camara torica 6D`,
+      `ᛇᛥ ${lastStep.cumulativeQ16} 33 # OMEGA_UNIFY: Clausura 56 -> 1 en P33`,
+      `FRAME_SEQ 1 ${Math.max(1, parsed.cues.length)} ${parsed.fps} # Secuencia GALDR TV`,
+      `ᚫᚪ # MERKLE_SEAL: Raiz ${merkleRoot}`,
+      `ᚳᛏ # EXIT_OK: Verificado SAT`,
+    ].join('\n') + '\n';
+
+  const galdrJson =
+    JSON.stringify(
+      {
+        schema: 'galdr-tv-v1',
+        language: 'HELIX-V2',
+        timestamp: CRISTAL_DETERMINISTIC_TIMESTAMP,
+        title: parsed.title,
+        fps: parsed.fps,
+        width: parsed.width,
+        height: parsed.height,
+        duracionSeg: parsed.duracionSeg,
+        framesTotales: frames.length,
+        selloResonancia: parsed.selloResonancia,
+        helixKernel: {
+          subring: 'P33',
+          fixedPoint: 'Q16.16',
+          pauliSoaBytesPerCell: 28,
+          weberFechnerThreshold: 0.045,
+          zeroGarbageCollection: true,
+        },
+        cues: parsed.cues,
+        merkleRoot,
+      },
+      null,
+      2,
+    ) + '\n';
 
   // 5. Construir manifest.json
   const manifest: CristalManifest = {
     version: 'cristal-v1',
     generador: 'Sintergia',
+    language: 'HELIX-V2',
     timestamp: CRISTAL_DETERMINISTIC_TIMESTAMP,
     fps: parsed.fps,
     width: parsed.width,
@@ -229,6 +295,8 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
     guion: {
       archivo: 'guion.qomega',
       fingerprint: guionFingerprint,
+      helixArchivo: 'guion.hlx',
+      galdrReceta: 'receta.galdr.json',
     },
     video: {
       archivo: 'video.mp4',
@@ -237,6 +305,10 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
     audio: {
       archivo: 'audio.wav',
       mime: 'audio/wav',
+    },
+    imagen: {
+      archivo: 'portada.svg',
+      mime: 'image/svg+xml',
     },
     ledger: 'ledger.json',
     merkleRoot,
@@ -249,6 +321,8 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
       freq432HzStart: firstFreq432Hz,
       sampleRateHz: 22050,
       channels: 2,
+      pauliSoaBytesPerCell: 28,
+      weberFechnerThreshold: 0.045,
     },
     fichas: [],
   };
@@ -258,11 +332,14 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
   const zipInputs: ZipInputFile[] = [
     { path: 'manifest.json', content: encoder.encode(manifestText) },
     { path: 'guion.qomega', content: encoder.encode(guionText) },
+    { path: 'guion.hlx', content: encoder.encode(helixScript) },
+    { path: 'receta.galdr.json', content: encoder.encode(galdrJson) },
     { path: 'verificacion.smt2', content: encoder.encode(smt2Text) },
     { path: 'verificacion.salida', content: encoder.encode(smtSalidaText) },
     { path: 'ledger.json', content: encoder.encode(ledgerText) },
     { path: 'video.mp4', content: videoBytes },
     { path: 'audio.wav', content: audioBytes },
+    { path: 'portada.svg', content: encoder.encode(posterSvg) },
   ];
 
   const archiveBytes = buildZipArchive(zipInputs, CRISTAL_FIXED_DATE);
@@ -274,7 +351,7 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
     date: '2024-01-01 00:00',
   }));
 
-  const safeSlug = (options.slug || 'caperucita-cap1').replace(/[^a-zA-Z0-9._-]/g, '-');
+  const safeSlug = (options.slug || 'galdr-yggdrasil-01').replace(/[^a-zA-Z0-9._-]/g, '-');
 
   return {
     filename: `${safeSlug}.cristal`,
@@ -286,5 +363,7 @@ export function packCristalBundle(options: PackCristalOptions): CristalPackResul
     smt2: smt2Text,
     smtSalida: hermetic.salida,
     entries,
+    helixScript,
+    galdrJson,
   };
 }

@@ -1,44 +1,44 @@
-import caperucitaBosqueImg from '../assets/images/caperucita_bosque_cristal_1797215970954.jpg';
-import caperucitaLoboImg from '../assets/images/caperucita_lobo_prisma_1797215972120.jpg';
-import observatorioLeyesImg from '../assets/images/observatorio_ocho_leyes_1797215972318.jpg';
-import teatroEscenarioImg from '../assets/images/teatro_dimensional_escenario_1797215972830.jpg';
-import { ComicCue, StorybookAssetEntry } from '../engine/types';
+import yggdrasilAuroraImg from '../assets/images/yggdrasil_crystal_aurora_1797282086701.jpg';
+import runesObservatorioImg from '../assets/images/runes_hall_chronicle_1797282088037.jpg';
+import forjaSindriImg from '../assets/images/sindri_forge_gold_1797282088065.jpg';
+import estudioGaldrTvImg from '../assets/images/galdr_tv_studio_1797282087948.jpg';
+import { GaldrSceneKey, StorybookAssetEntry } from '../engine/types';
 
-export const STORYBOOK_ASSETS: Record<ComicCue['sceneKey'], StorybookAssetEntry> = {
-  caperucita_bosque: {
-    key: 'caperucita_bosque',
-    title: 'Bosque de Cuarzo',
-    imageUrl: caperucitaBosqueImg,
+export const STORYBOOK_ASSETS: Record<GaldrSceneKey, StorybookAssetEntry> = {
+  yggdrasil_aurora: {
+    key: 'yggdrasil_aurora',
+    title: 'Despertar de Yggdrasil',
+    imageUrl: yggdrasilAuroraImg,
+    palettePrimary: '#38bdf8',
+    paletteAccent: '#34d399',
+  },
+  runas_observatorio: {
+    key: 'runas_observatorio',
+    title: 'Observatorio de las 33 Runas',
+    imageUrl: runesObservatorioImg,
     palettePrimary: '#0ea5e9',
     paletteAccent: '#f59e0b',
   },
-  caperucita_lobo: {
-    key: 'caperucita_lobo',
-    title: 'Monolito y Lobo de Obsidiana',
-    imageUrl: caperucitaLoboImg,
+  forja_sindri: {
+    key: 'forja_sindri',
+    title: 'La Forja de Sindri',
+    imageUrl: forjaSindriImg,
+    palettePrimary: '#f59e0b',
+    paletteAccent: '#fb923c',
+  },
+  estudio_galdr_tv: {
+    key: 'estudio_galdr_tv',
+    title: 'Estudio Central GALDR TV',
+    imageUrl: estudioGaldrTvImg,
     palettePrimary: '#38bdf8',
     paletteAccent: '#fbbf24',
-  },
-  observatorio_leyes: {
-    key: 'observatorio_leyes',
-    title: 'Observatorio de las Ocho Leyes',
-    imageUrl: observatorioLeyesImg,
-    palettePrimary: '#6366f1',
-    paletteAccent: '#f59e0b',
-  },
-  teatro_escenario: {
-    key: 'teatro_escenario',
-    title: 'Gran Teatro Dimensional',
-    imageUrl: teatroEscenarioImg,
-    palettePrimary: '#38bdf8',
-    paletteAccent: '#f97316',
   },
 };
 
 let sharedAudioCtx: AudioContext | null = null;
 
 /**
- * Emite un timbre armónico breve y suave cuando cambia el cue activo (Ley de Vibración).
+ * Emite un timbre armónico breve cuando cambia el cue activo (Ley de Vibración HELIX).
  */
 export function playCueHarmonicChime(frequencyHz: number): void {
   if (typeof window === 'undefined') return;
@@ -68,7 +68,7 @@ export function playCueHarmonicChime(frequencyHz: number): void {
     osc.start(now);
     osc.stop(now + 0.45);
   } catch {
-    // Silencio seguro si el navegador bloquea AudioContext antes de interacción
+    // Silencio seguro antes de interacción del usuario
   }
 }
 
@@ -79,25 +79,44 @@ export function resolveSceneForRecipeBeat(
   act: 1 | 2 | 3,
 ): StorybookAssetEntry {
   const lower = `${recipeId} ${beatLabel}`.toLowerCase();
-  if (lower.includes('lobo') || lower.includes('ojos') || lower.includes('dientes') || lower.includes('puerta') || lower.includes('casa')) {
-    return STORYBOOK_ASSETS.caperucita_lobo;
+  if (
+    lower.includes('sindri') ||
+    lower.includes('forja') ||
+    lower.includes('yunque') ||
+    lower.includes('oro') ||
+    lower.includes('ragnar') ||
+    lower.includes('fuego')
+  ) {
+    return STORYBOOK_ASSETS.forja_sindri;
   }
-  if (lower.includes('cazador') || lower.includes('telón') || lower.includes('catarsis') || lower.includes('teatro') || universo === 'prime-time-teatro') {
-    return act === 2 && lower.includes('máscaras')
-      ? STORYBOOK_ASSETS.observatorio_leyes
-      : STORYBOOK_ASSETS.teatro_escenario;
+  if (
+    lower.includes('noticiero') ||
+    lower.includes('galdr tv') ||
+    lower.includes('variedades') ||
+    lower.includes('bilingüe') ||
+    lower.includes('teatro') ||
+    lower.includes('estudio') ||
+    universo === 'noticiero-austro' ||
+    universo === 'buenos-dias-austro' ||
+    universo === 'prime-time-teatro'
+  ) {
+    return act === 2 && lower.includes('runa')
+      ? STORYBOOK_ASSETS.runas_observatorio
+      : STORYBOOK_ASSETS.estudio_galdr_tv;
   }
   if (
     lower.includes('cauchy') ||
-    lower.includes('reloj') ||
-    lower.includes('cuántico') ||
-    lower.includes('horizonte') ||
+    lower.includes('runa') ||
+    lower.includes('mímir') ||
+    lower.includes('mimir') ||
+    lower.includes('monolito') ||
     lower.includes('espectro') ||
+    lower.includes('helix') ||
     universo === 'ciencia-ficcion-futuro' ||
-    universo === 'documental-dimensional'
+    universo === 'documental-dimensional' ||
+    universo === 'historia-austro'
   ) {
-    return act === 3 ? STORYBOOK_ASSETS.teatro_escenario : STORYBOOK_ASSETS.observatorio_leyes;
+    return act === 3 ? STORYBOOK_ASSETS.estudio_galdr_tv : STORYBOOK_ASSETS.runas_observatorio;
   }
-  return STORYBOOK_ASSETS.caperucita_bosque;
+  return STORYBOOK_ASSETS.yggdrasil_aurora;
 }
-

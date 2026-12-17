@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FileArchive, Upload, ShieldCheck, CheckCircle2, AlertTriangle, Volume2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileArchive,
+  Image as ImageIcon,
+  ShieldCheck,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import { extractZipArchive } from '../utils/zipBuilder';
 import { sha256Hex, computeMerkleRootHex } from '../engine/deterministicHash';
 import { CristalLedger, CristalManifest } from '../engine/types';
@@ -18,21 +27,31 @@ interface UnpackedCristalView {
   smtSalida: string;
   smt2: string;
   guionQomega: string;
+  guionHlx: string;
+  galdrJson: string;
   audioUrl: string | null;
+  imageUrl: string | null;
   entries: Array<{ name: string; bytes: number }>;
 }
 
 export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ externalBlob }) => {
   const [unpacked, setUnpacked] = useState<UnpackedCristalView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeFileTab, setActiveFileTab] = useState<'manifest' | 'ledger' | 'smt2' | 'qomega'>('manifest');
+  const [activeFileTab, setActiveFileTab] = useState<
+    'manifest' | 'hlx' | 'galdr' | 'ledger' | 'smt2' | 'qomega'
+  >('manifest');
   const activeAudioUrlRef = useRef<string | null>(null);
+  const activeImageUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
       if (activeAudioUrlRef.current) {
         URL.revokeObjectURL(activeAudioUrlRef.current);
         activeAudioUrlRef.current = null;
+      }
+      if (activeImageUrlRef.current) {
+        URL.revokeObjectURL(activeImageUrlRef.current);
+        activeImageUrlRef.current = null;
       }
     };
   }, []);
@@ -52,6 +71,8 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
         ? decoder.decode(files['verificacion.salida']).trim()
         : 'desconocido';
       const guionQomega = files['guion.qomega'] ? decoder.decode(files['guion.qomega']) : '';
+      const guionHlx = files['guion.hlx'] ? decoder.decode(files['guion.hlx']) : '';
+      const galdrJson = files['receta.galdr.json'] ? decoder.decode(files['receta.galdr.json']) : '';
 
       const manifest = manifestRaw ? (JSON.parse(manifestRaw) as CristalManifest) : null;
       const ledger = ledgerRaw ? (JSON.parse(ledgerRaw) as CristalLedger) : null;
@@ -68,6 +89,10 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
         URL.revokeObjectURL(activeAudioUrlRef.current);
         activeAudioUrlRef.current = null;
       }
+      if (activeImageUrlRef.current) {
+        URL.revokeObjectURL(activeImageUrlRef.current);
+        activeImageUrlRef.current = null;
+      }
 
       let audioUrl: string | null = null;
       const audioBytes = files['audio.wav'];
@@ -75,6 +100,14 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
         const safeAudio = new Uint8Array(audioBytes);
         audioUrl = URL.createObjectURL(new Blob([safeAudio], { type: 'audio/wav' }));
         activeAudioUrlRef.current = audioUrl;
+      }
+
+      let imageUrl: string | null = null;
+      const imageBytes = files['portada.svg'];
+      if (imageBytes && imageBytes.length > 0) {
+        const safeImg = new Uint8Array(imageBytes);
+        imageUrl = URL.createObjectURL(new Blob([safeImg], { type: 'image/svg+xml' }));
+        activeImageUrlRef.current = imageUrl;
       }
 
       setUnpacked({
@@ -87,7 +120,10 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
         smtSalida,
         smt2,
         guionQomega,
+        guionHlx,
+        galdrJson,
         audioUrl,
+        imageUrl,
         entries: Object.entries(files).map(([name, data]) => ({
           name,
           bytes: data.length,
@@ -200,6 +236,30 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
               )}
             </div>
 
+            {unpacked.imageUrl && (
+              <div className="cristal-panel-inset mt-4 overflow-hidden rounded-lg">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-3.5 py-2.5 text-xs">
+                  <div className="flex items-center gap-2 font-medium text-white">
+                    <ImageIcon className="h-4 w-4 text-sky-400" />
+                    Imagen Espectral Empaquetada (portada.svg)
+                  </div>
+                  <a
+                    href={unpacked.imageUrl}
+                    download={`${unpacked.filename.replace(/\.cristal$/i, '')}-portada.svg`}
+                    className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-amber-300 hover:border-amber-400"
+                  >
+                    <Download className="h-3 w-3" />
+                    Descargar portada (.svg)
+                  </a>
+                </div>
+                <img
+                  src={unpacked.imageUrl}
+                  alt={`Portada espectral de ${unpacked.filename}`}
+                  className="aspect-video w-full bg-[#060913] object-cover"
+                />
+              </div>
+            )}
+
             {unpacked.audioUrl && (
               <div className="cristal-panel-inset mt-4 flex flex-col gap-3 rounded-lg p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2.5 text-xs">
@@ -221,7 +281,7 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
               </div>
             )}
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-7">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-8">
               {unpacked.entries.map((e) => (
                 <div key={e.name} className="cristal-panel-inset rounded-lg p-2.5 font-mono text-xs">
                   <div className="truncate text-slate-200">{e.name}</div>
@@ -239,6 +299,8 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
               {(
                 [
                   ['manifest', 'manifest.json'],
+                  ['hlx', 'guion.hlx'],
+                  ['galdr', 'receta.galdr.json'],
                   ['ledger', `ledger.json (${unpacked.ledger?.totalFrames ?? 0} frames)`],
                   ['smt2', 'verificacion.smt2'],
                   ['qomega', 'guion.qomega'],
@@ -261,6 +323,8 @@ export const CristalMediaLoader: React.FC<CristalMediaLoaderProps> = ({ external
 
             <pre className="mt-4 max-h-80 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-300">
               {activeFileTab === 'manifest' && JSON.stringify(unpacked.manifest, null, 2)}
+              {activeFileTab === 'hlx' && (unpacked.guionHlx || '# Sin guion.hlx en paquete heredado')}
+              {activeFileTab === 'galdr' && (unpacked.galdrJson || '{}')}
               {activeFileTab === 'ledger' &&
                 JSON.stringify(
                   unpacked.ledger

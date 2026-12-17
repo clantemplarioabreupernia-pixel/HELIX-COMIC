@@ -36,7 +36,7 @@ export const renderRouter = express.Router();
 
 renderRouter.post('/render', (req, res) => {
   const qomegaScript = typeof req.body?.qomegaScript === 'string' ? req.body.qomegaScript : '';
-  const slug = typeof req.body?.slug === 'string' ? req.body.slug : 'caperucita-cap1';
+  const slug = typeof req.body?.slug === 'string' ? req.body.slug : 'galdr-yggdrasil-01';
   const rawFps = Number(req.body?.fps);
   const overrideFps = rawFps === 24 || rawFps === 30 || rawFps === 60 ? rawFps : undefined;
   const rawFrames = Number(req.body?.framesTotales);

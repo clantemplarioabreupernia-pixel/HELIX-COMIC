@@ -50,17 +50,17 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
           <button
             type="button"
             onClick={onTogglePlay}
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-300"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-300"
           >
             {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {isPlaying ? 'Pausar' : 'Reproducir'}
+            {isPlaying ? 'Pausar' : 'Recitar Poema'}
           </button>
 
           <button
             type="button"
             onClick={onReset}
             title="Reiniciar al segundo 0"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Inicio
@@ -69,15 +69,15 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
           <button
             type="button"
             onClick={onToggleMute}
-            title={isMuted ? 'Activar audio armónico 432 Hz' : 'Silenciar sintetizador'}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+            title={isMuted ? 'Activar voz en español y música 432 Hz' : 'Silenciar voz y música'}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
           >
             {isMuted ? (
               <VolumeX className="h-3.5 w-3.5 text-slate-500" />
             ) : (
               <Volume2 className="h-3.5 w-3.5 text-sky-400" />
             )}
-            432 Hz
+            Voz + 432 Hz
           </button>
         </div>
 

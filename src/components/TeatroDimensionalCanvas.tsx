@@ -4,6 +4,7 @@ import { Camera, RotateCcw } from 'lucide-react';
 import { Beat, Cue, Layer, Recipe } from '../comic.schema';
 import { XorShift32 } from '../engine/deterministic';
 import { evaluatePsiHelixForRecipe, PsiHelixFrameState } from '../engine/psiHelixMaster';
+import { renderUnifiedArtworkFrame } from '../engine/unifiedMediaSynthesizer';
 import { resolveSceneForRecipeBeat, STORYBOOK_ASSETS } from '../motor/storybookAssets';
 
 interface TeatroDimensionalCanvasProps {
@@ -292,6 +293,7 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const userOrbitRef = useRef({ yaw: 0, pitch: 0, zoom: 0, dragging: false, lastX: 0, lastY: 0 });
   const [contextLost, setContextLost] = useState(false);
 
@@ -330,15 +332,78 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance',
-      preserveDrawingBuffer: true,
-    });
+    let renderer: THREE.WebGLRenderer | null = null;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: true,
+      });
+    } catch {
+      renderer = null;
+    }
+
+    // Respaldo procedural 2D si WebGL no está disponible en el navegador/contenedor
+    if (!renderer) {
+      const fbCanvas = document.createElement('canvas');
+      fbCanvas.width = container.clientWidth || 960;
+      fbCanvas.height = container.clientHeight || 540;
+      fbCanvas.className = 'block h-full w-full';
+      container.innerHTML = '';
+      container.appendChild(fbCanvas);
+      fallbackCanvasRef.current = fbCanvas;
+
+      const fbImgs: Record<string, HTMLImageElement> = {};
+      Object.values(STORYBOOK_ASSETS).forEach((entry) => {
+        const img = new Image();
+        img.src = entry.imageUrl;
+        fbImgs[entry.imageUrl] = img;
+      });
+
+      const handleFbResize = () => {
+        if (!container) return;
+        fbCanvas.width = Math.max(320, container.clientWidth || 960);
+        fbCanvas.height = Math.max(180, container.clientHeight || 540);
+      };
+      const fbRo = new ResizeObserver(handleFbResize);
+      fbRo.observe(container);
+
+      let fbRaf = 0;
+      const startFb = performance.now();
+      const renderFb = (nowMs: number) => {
+        fbRaf = requestAnimationFrame(renderFb);
+        const ctx = fbCanvas.getContext('2d');
+        if (!ctx) return;
+        const { recipe: curRecipe, currentTime: curT, isPlaying: playing, psi } =
+          liveStateRef.current;
+        const ambientSec = prefersReducedMotion ? 0 : (nowMs - startFb) * 0.001;
+        const animTime = curT * 0.25 + ambientSec * (playing ? 1.0 : 0.42);
+        const bgImg = fbImgs[activeAssetUrlRef.current] ?? null;
+        renderUnifiedArtworkFrame(
+          ctx,
+          fbCanvas.width,
+          fbCanvas.height,
+          psi,
+          curRecipe,
+          animTime,
+          bgImg,
+          false,
+          'fusion',
+          fbImgs,
+        );
+      };
+      fbRaf = requestAnimationFrame(renderFb);
+      return () => {
+        cancelAnimationFrame(fbRaf);
+        fbRo.disconnect();
+        fallbackCanvasRef.current = null;
+      };
+    }
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth || 960, container.clientHeight || 540);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     rendererRef.current = renderer;
 
@@ -370,7 +435,9 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
     const loader = new THREE.TextureLoader();
     const loadedTextures: Record<string, THREE.Texture> = {};
     Object.values(STORYBOOK_ASSETS).forEach((entry) => {
-      const tex = loader.load(entry.imageUrl);
+      const tex = loader.load(entry.imageUrl, (loaded) => {
+        loaded.needsUpdate = true;
+      });
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
@@ -431,13 +498,13 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
               : new THREE.Color('#94a3b8');
 
         const uniforms: Record<string, THREE.IUniform> = {
-          uMap: { value: loadedTextures[activeAssetUrlRef.current] ?? loadedTextures[STORYBOOK_ASSETS.caperucita_bosque.imageUrl] },
+          uMap: { value: loadedTextures[activeAssetUrlRef.current] ?? loadedTextures[STORYBOOK_ASSETS.yggdrasil_aurora.imageUrl] },
           uTime: { value: 0 },
           uTension: { value: 0.2 },
           uViscoelastic: { value: layer.physics === 'viscoelastic' ? 1.0 : 0.0 },
           uDepth: { value: layer.depth },
           uMode: { value: modeVal },
-          uOpacity: { value: idx === 0 ? 0.92 : Math.max(0.32, 0.72 - idx * 0.08) },
+          uOpacity: { value: idx === 0 ? 0.98 : Math.max(0.38, 0.78 - idx * 0.08) },
           uTint: { value: tint },
           uParallax: { value: new THREE.Vector2(0, 0) },
         };
@@ -565,7 +632,7 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
       const uTime = curT * 0.22 + ambientWallSec * (playing ? 1.0 : 0.42);
       const activeTex =
         loadedTextures[activeAssetUrlRef.current] ??
-        loadedTextures[STORYBOOK_ASSETS.caperucita_bosque.imageUrl];
+        loadedTextures[STORYBOOK_ASSETS.yggdrasil_aurora.imageUrl];
 
       // Atmósfera cromática unificada con el Canal 1 (Cauchy λ_k) y tensión dramática
       const psiColor = new THREE.Color(psi.imagenCauchy.hex);
@@ -685,9 +752,10 @@ export const TeatroDimensionalCanvas: React.FC<TeatroDimensionalCanvasProps> = (
   };
 
   const captureSnapshot = () => {
-    if (!rendererRef.current || !onSnapshot) return;
+    const sourceCanvas = rendererRef.current?.domElement ?? fallbackCanvasRef.current;
+    if (!sourceCanvas || !onSnapshot) return;
     try {
-      const dataUrl = rendererRef.current.domElement.toDataURL('image/png');
+      const dataUrl = sourceCanvas.toDataURL('image/png');
       onSnapshot(dataUrl);
     } catch {
       // Silencio seguro si el canvas está taint-protected

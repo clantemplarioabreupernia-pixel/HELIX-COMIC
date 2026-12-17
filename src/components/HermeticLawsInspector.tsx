@@ -18,7 +18,7 @@ export const HermeticLawsInspector: React.FC<HermeticLawsInspectorProps> = ({
   onOpenZ3Modal,
 }) => {
   const materials = useMemo(() => Object.values(ATLAS_MATERIA), []);
-  const [selectedMatId, setSelectedMatId] = useState<string>(materials[0]?.id ?? 'capa_roja_lana');
+  const [selectedMatId, setSelectedMatId] = useState<string>(materials[0]?.id ?? 'manto_runico_lana');
   const [inspectState, setInspectState] = useState<'reposo' | 'transición' | 'clímax'>('clímax');
 
   const selectedMat = ATLAS_MATERIA[selectedMatId] ?? materials[0];

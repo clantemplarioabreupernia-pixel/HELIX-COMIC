@@ -252,11 +252,11 @@ export function invariantesSemanticas(r: Recipe): string[] {
   return errores;
 }
 
-export const EJEMPLO_CAPERUCITA: Recipe = {
+export const GALDR_YGGDRASIL_DEFAULT: Recipe = {
   version: VERSION,
-  id: 'caperucita-cap-01',
+  id: 'galdr-despertar-yggdrasil',
 
-  mentalism: { seed: 10457, generator: 'xorshift32' },
+  mentalism: { seed: 33137, generator: 'xorshift32' },
 
   correspondence: {
     requires: ['beats.length > 0', 'fps > 0', 'seed > 0'],
@@ -268,20 +268,20 @@ export const EJEMPLO_CAPERUCITA: Recipe = {
     durationMs: 300000,
     fps: 60,
     beats: [
-      { t: 0,   tension: 0.10, act: 1, label: 'La madre le da la canasta y le dice que no se aparte del camino.' },
-      { t: 40,  tension: 0.25, act: 1, label: 'Caperucita entra al bosque, sola, con la caperuza roja.' },
-      { t: 90,  tension: 0.40, act: 2, label: 'El lobo aparece en el sendero. Habla con dulzura.' },
-      { t: 140, tension: 0.55, act: 2, label: 'El lobo la convence de recoger flores. Caperucita se aparta del camino.' },
-      { t: 180, tension: 0.95, act: 2, label: 'El lobo llega a la casa de la abuela. Se la traga. Se disfraza.' },
-      { t: 220, tension: 0.85, act: 2, label: 'Caperucita llega. La puerta está abierta. Todo es extraño.' },
-      { t: 260, tension: 0.90, act: 3, label: 'Los ojos, las orejas, las manos, la boca. El lobo salta.' },
-      { t: 290, tension: 0.30, act: 3, label: 'El cazador abre la barriga. Salen vivas. Piedras. El lobo muere.' },
-      { t: 300, tension: 0.10, act: 3, label: 'Caperucita promete no apartarse del camino.' },
+      { t: 0,   tension: 0.14, act: 1, label: 'El fresno Yggdrasil despierta bajo la aurora y los 33 primos P₃₃.' },
+      { t: 40,  tension: 0.28, act: 1, label: 'Bragi el Skáld inicia la transmisión bilingüe desde Midgard.' },
+      { t: 90,  tension: 0.48, act: 2, label: 'Las runas talladas en el observatorio revelan la refracción de Cauchy.' },
+      { t: 140, tension: 0.68, act: 2, label: 'El puente Bifröst proyecta la malla Pauli-SoA de 28 bytes por celda.' },
+      { t: 180, tension: 0.94, act: 2, label: 'Clímax en la Forja de Sindri: oro fundido y resonancia a 432 Hz.' },
+      { t: 220, tension: 0.84, act: 2, label: 'El ojo de Mímir sella el diálogo vivo con el espectador.' },
+      { t: 260, tension: 0.62, act: 3, label: 'La Völva ordena el coro de formantes F₁, F₂ y F₃ en el gran salón.' },
+      { t: 285, tension: 0.34, act: 3, label: 'Verificación SMT SAT y cierre armónico sobre la raíz Merkle.' },
+      { t: 300, tension: 0.12, act: 3, label: 'Yggdrasil queda en vigilia continua sobre GALDR TV.' },
     ],
   },
 
   polarity: {
-    states: { sendero_visible: true, bosque_visible: true, casa_visible: true, peligro_lobo: false },
+    states: { aurora_activa: true, forja_sindri: true, observatorio_runas: true, sombra_ragnarok: false },
   },
 
   rhythm: {
@@ -299,7 +299,7 @@ export const EJEMPLO_CAPERUCITA: Recipe = {
           { t: 0,   v: [0, 0, 10] },
           { t: 90,  v: [0.3, 0.1, 8] },
           { t: 180, v: [0.6, -0.2, 5] },
-          { t: 260, v: [0.8, 0, 4] },
+          { t: 260, v: [0.4, 0, 4] },
           { t: 300, v: [0, 0, 6] },
         ],
       },
@@ -307,21 +307,20 @@ export const EJEMPLO_CAPERUCITA: Recipe = {
         id: 'music',
         type: 'audio',
         keyframes: [
-          { t: 0,   v: 'cancion_camino' },
-          { t: 90,  v: 'tema_lobo' },
-          { t: 180, v: 'casa_silencio' },
-          { t: 260, v: 'climax_salto' },
-          { t: 290, v: 'triunfo_cazador' },
-          { t: 300, v: 'moraleja_cierre' },
+          { t: 0,   v: 'himno_yggdrasil' },
+          { t: 90,  v: 'canto_runas_p33' },
+          { t: 180, v: 'fragua_sindri' },
+          { t: 260, v: 'coro_volva' },
+          { t: 300, v: 'vigilia_aurora' },
         ],
       },
     ],
     cues: [
       { t: 90,  track: 'cam', action: 'set', value: [0.3, 0.1, 8] },
-      { t: 140, track: 'cam', action: 'set', value: 'flores_sendero' },
+      { t: 140, track: 'cam', action: 'set', value: 'bifrost_pauli_soa' },
       { t: 180, track: 'cam', action: 'set', value: [1, 0, 4] },
-      { t: 260, track: 'cam', action: 'emit', value: 'salto_lobo' },
-      { t: 290, track: 'music', action: 'play', value: 'rescate_cazador' },
+      { t: 220, track: 'cam', action: 'emit', value: 'ojo_mimir_dialogo' },
+      { t: 285, track: 'music', action: 'play', value: 'sello_smt_sat' },
     ],
   },
 
@@ -331,56 +330,56 @@ export const EJEMPLO_CAPERUCITA: Recipe = {
   },
 
   unity: {
-    fingerprint: 'sha256:1637993af2a9e9e75486eb5ab6198ea6192a0e1fd1c01b1a43f6bccbadbece98',
-    ledgerEntry: 'ledger:austro-grimm-001',
-    snapshotAt: [0, 40, 90, 140, 180, 220, 260, 290, 300],
+    fingerprint: 'sha256:33137560galdr0yggdrasil0helix0v2',
+    ledgerEntry: 'ledger:galdr-yggdrasil-001',
+    snapshotAt: [0, 40, 90, 140, 180, 220, 260, 285, 300],
   },
 
   dimensioning: {
     inputType: 'mixed',
     layers: [
-      { id: 'sendero',          depth: 0.10, physics: 'rigid',        material: 'matte',        triangleBudget: 2000 },
-      { id: 'bosque_profundo', depth: 0.30, physics: 'viscoelastic', material: 'cauchy-glass', triangleBudget: 4500 },
-      { id: 'casa_abuela',     depth: 0.50, physics: 'rigid',        material: 'matte',        triangleBudget: 2500 },
-      { id: 'caperucita',      depth: 0.80, physics: 'viscoelastic', material: 'emissive',     triangleBudget: 3500 },
-      { id: 'lobo',            depth: 0.85, physics: 'viscoelastic', material: 'cauchy-glass', triangleBudget: 3000 },
-      { id: 'cazador',         depth: 0.90, physics: 'rigid',        material: 'matte',        triangleBudget: 1500 },
+      { id: 'fiordo_basalto',   depth: 0.10, physics: 'rigid',        material: 'matte',        triangleBudget: 2000 },
+      { id: 'yggdrasil_cristal', depth: 0.32, physics: 'viscoelastic', material: 'cauchy-glass', triangleBudget: 4800 },
+      { id: 'salon_runas',      depth: 0.52, physics: 'rigid',        material: 'matte',        triangleBudget: 2600 },
+      { id: 'presentador_skald', depth: 0.78, physics: 'viscoelastic', material: 'emissive',     triangleBudget: 3800 },
+      { id: 'yunque_sindri',    depth: 0.88, physics: 'viscoelastic', material: 'cauchy-glass', triangleBudget: 3000 },
+      { id: 'aurora_cenital',   depth: 0.96, physics: 'rigid',        material: 'emissive',     triangleBudget: 1600 },
     ],
   },
 
   ambient: {
     type: 'forest',
-    seed: 10457,
+    seed: 33137,
     params: {
-      bosque_densidad: 0.8,
+      aurora_intensidad: 0.88,
       luz_rayos: true,
-      flores: 0.7,
-      caperuza_rojo: '#B22222',
-      lobo_pelaje: '#3A3A3A',
-      casa_madera: '#5C4033',
+      runas_activas: 33,
+      manto_runico: '#B91C1C',
+      cuarzo_yggdrasil: '#38BDF8',
+      oro_sindri: '#F59E0B',
     },
   },
 
   agents: {
     omega1: {
-      systemInstruction: 'Eres OMEGA-1. Recibes el cuento de Caperucita Roja de los Grimm. Extraes los beats narrativos con su tensión, su acto, y una descripción de la imagen que corresponde a cada beat. No inventas. Sigues el cuento.',
+      systemInstruction: 'Eres Bragi Skáld, narrador IA bilingüe de GALDR TV en lenguaje HELIX. Articulas historia nórdica, anglosajona y ciencia de los 33 primos P₃₃ sin alucinaciones.',
       model: 'gemini',
       fallback: true,
     },
     arquitecto: {
-      systemInstruction: 'Eres El Arquitecto. Recibes los beats. Construyes las capas del Teatro Dimensional: profundidad, física, material, presupuesto de triángulos. Cada capa corresponde a un elemento del cuento: el sendero, el bosque, la casa, Caperucita, el lobo, el cazador. Asignas colores y texturas del cuento.',
+      systemInstruction: 'Eres El Arquitecto HELIX. Construyes escenas con memoria Pauli-SoA de 28 B/celda, refracción de Cauchy, filtro Weber-Fechner (ΔI/I ≥ 0.045) y 24 huesos en 6-DoF.',
       model: 'gemini',
       fallback: true,
     },
     protocoloL2: {
-      systemInstruction: 'Eres Protocolo L2. Verificas que los beats caben en la duración, que el pico está en el acto 2, que el final resuelve, que los snapshots están dentro de la duración. Si algo falla, rechazas.',
+      systemInstruction: 'Eres Protocolo L2 (Aduana SMT). Verificas invariantes sobre Q16.16 y P₃₃ en cada turno de emisión o videollamada antes de renderizar en pantalla.',
       model: 'gemini',
       fallback: true,
     },
   },
 
   output: {
-    videoFile: 'video.mp4',
+    videoFile: 'galdr_yggdrasil.mp4',
     fps: 60,
     durationMs: 300000,
     hasDepth: true,

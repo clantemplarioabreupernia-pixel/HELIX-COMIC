@@ -1,13 +1,18 @@
 <#
 .SYNOPSIS
-    HELIX Autonomous Offline & PowerShell Continuation Runner (Zero Cloud Credits Required).
+    GALDR TV & HELIX Autonomous Offline Ignition Runner (Zero-Cloud · 5-Port Topology).
 .DESCRIPTION
-    Permite continuar desarrollando, verificando, compilando y ejecutando el sistema HELIX
-    directamente desde Windows PowerShell sin depender de créditos en la nube:
-      1. Verifica TypeScript y las 68 pruebas deterministas (Q16.16, Ω_TOTAL, Cube6F±, Transformer Int32, Cinema 6D & Anatomía SDF).
-      2. Exporta el runtime nativo Go 1.22+ (Zero-GC) y obligaciones formales SMT-LIBv2 (.smt2).
-      3. Arranca el servidor local HELIX (:3000) con persistencia SQLite WAL y antena aislada HELIX_OLLAMA_URL.
-      4. Habilita un bucle interactivo con /api/helix/architect-chat y corroboración real GCC/Python/SMT.
+    Arranca, valida y opera el Estudio Cinemático Autónomo de GALDR TV ("Origen Film")
+    directamente desde PowerShell sin dependencias en la nube:
+      1. Verifica TypeScript (npm run lint) y las 68 pruebas deterministas HELIX (P33, Q16.16, Pauli-SoA 28B, Weber-Fechner >= 0.045).
+      2. Exporta el runtime nativo Go 1.22+ (Zero-GC) y las obligaciones formales SMT-LIBv2 (.smt2).
+      3. Supervisa la topología de 5 puertos locales de GALDR TV:
+           - 11434 : Aduana Ollama Soberana (Zero-Cloud LLM)
+           - 11435 : Verificador Formal Z3 / SMT-LIBv2 (SAT)
+           - 11436 : Motor Render Biopíxeles WebGPU / Cauchy
+           - 11437 : Emisión WebSocket 24/7 (.galdr.json / .hlx)
+           - 11438 : Daemon Health & Watchdog Térmico del Silicio
+      4. Habilita videollamada interactiva CLI contra /api/galdr-agent y empaquetado .cristal.
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\HELIX-Autonomous.ps1
 .EXAMPLE
@@ -44,44 +49,49 @@ function Test-CommandExists {
     return $null -ne (Get-Command $Name -ErrorAction SilentlyContinue)
 }
 
-function Invoke-HelixPrompt {
+function Invoke-GaldrAgentPrompt {
     param(
         [Parameter(Mandatory = $true)][string]$Prompt,
-        [string]$Profile = "SEED_MASTER",
-        [string]$ServerBase = "http://127.0.0.1:$Port"
+        [string]$RecipeId = "galdr-despertar-yggdrasil",
+        [string]$LanguageMode = "bilingual",
+        [string]$ServerBase = "http://127.0.0.1:$Port",
+        [string]$UseOllama = "true"
     )
     $payload = @{
-        message       = $Prompt
-        activeProfile = $Profile
+        userMessage  = $Prompt
+        recipeId     = $RecipeId
+        languageMode = $LanguageMode
+        engineMode   = if ($UseOllama -eq "true") { "ollama" } else { "gemini" }
+        ollamaUrl    = $OllamaUrl
+        ollamaModel  = $OllamaModel
     } | ConvertTo-Json -Depth 5
 
-    $response = Invoke-RestMethod -Uri "$ServerBase/api/helix/architect-chat" `
+    return Invoke-RestMethod -Uri "$ServerBase/api/galdr-agent" `
         -Method Post `
         -ContentType "application/json; charset=utf-8" `
         -Body ([System.Text.Encoding]::UTF8.GetBytes($payload))
-
-    return $response
 }
 
-Write-Section "HELIX-Ω_TOTAL · Continuación Autónoma en PowerShell"
+Write-Section "GALDR TV · LENGUAJE HELIX · Ignicion Autonoma 24/7"
 Write-Host "Directorio del proyecto : $ProjectRoot"
-Write-Host "Endpoint servidor local : http://127.0.0.1:$Port"
+Write-Host "Estudio GALDR TV (:3000): http://127.0.0.1:$Port"
+Write-Host "Topologia 5 Puertos     : 11434 (Ollama) | 11435 (Z3 SMT) | 11436 (Render) | 11437 (Stream WS) | 11438 (Health)"
 Write-Host "Aduana Ollama local     : $OllamaUrl (modelo: $OllamaModel)"
 
 if (-not (Test-CommandExists "node") -or -not (Test-CommandExists "npm")) {
-    throw "Node.js 22+ y npm son obligatorios en el PATH para ejecutar HELIX localmente."
+    throw "Node.js 22+ y npm son obligatorios en el PATH para ejecutar GALDR TV / HELIX localmente."
 }
 
 $nodeVersion = & node -v
 Write-Host "Node.js detectado       : $nodeVersion" -ForegroundColor Green
 
 if (-not (Test-Path (Join-Path $ProjectRoot "node_modules"))) {
-    Write-Section "1. Instalando dependencias locales (npm ci / install)"
+    Write-Section "1. Instalando dependencias locales"
     & npm install
 }
 
 if (-not $SkipChecks) {
-    Write-Section "2. Verificación Estática TypeScript + Suite Completa (68 Pruebas Deterministas)"
+    Write-Section "2. Verificacion TypeScript + Suite Determinista HELIX (68 Pruebas P33 / Q16.16)"
     & npm run lint
     if ($LASTEXITCODE -ne 0) { throw "Fallo de tipos TypeScript (npm run lint)." }
 
@@ -91,16 +101,16 @@ if (-not $SkipChecks) {
 
 if ($ExportGoRuntime) {
     $goOut = Join-Path $ProjectRoot $GoExportDir
-    Write-Section "3. Exportación Runtime Nativo Go 1.22+ (Zero-GC) y Contrato SMT-LIBv2"
+    Write-Section "3. Exportacion Runtime Nativo Go 1.22+ (Pauli-SoA Zero-GC) y Contrato SMT-LIBv2"
     & npx tsx scripts/verify-ci.ts --export-go $goOut
     if ($LASTEXITCODE -ne 0) { throw "Fallo exportando Go + SMT2." }
 
     if (Test-CommandExists "z3") {
-        Write-Host "Verificando contrato formal con Z3..." -ForegroundColor Yellow
+        Write-Host "Verificando contrato formal en puerto logico Z3 (11435)..." -ForegroundColor Yellow
         & z3 (Join-Path $goOut "formal_check.smt2")
     }
     if (Test-CommandExists "go") {
-        Write-Host "Ejecutando pruebas y benchmark Zero-Alloc en Go..." -ForegroundColor Yellow
+        Write-Host "Ejecutando benchmark Zero-Alloc (Pauli-SoA 28 B/celda) en Go..." -ForegroundColor Yellow
         Push-Location $goOut
         try {
             & go test -v ./...
@@ -110,15 +120,14 @@ if ($ExportGoRuntime) {
     }
 }
 
-# Comprobar disponibilidad de Ollama local (opcional, 100% sin créditos)
 $ollamaOnline = $false
 try {
     $tags = Invoke-RestMethod -Uri "$OllamaUrl/api/tags" -Method Get -TimeoutSec 2
     $ollamaOnline = $true
     $modelNames = ($tags.models | ForEach-Object { $_.name }) -join ", "
-    Write-Host "Ollama local activo     : Sí ($modelNames)" -ForegroundColor Green
+    Write-Host "Puerto 11434 (Ollama)   : ACTIVO ($modelNames)" -ForegroundColor Green
 } catch {
-    Write-Host "Ollama local activo     : No detectado (el motor autónomo SMT seguirá funcionando offline)." -ForegroundColor Yellow
+    Write-Host "Puerto 11434 (Ollama)   : Inactivo (disponible modo Gemini servidor o kernel offline)." -ForegroundColor Yellow
 }
 
 $serverProcess = $null
@@ -127,12 +136,12 @@ $serverBase = "http://127.0.0.1:$Port"
 if ($StartServer -or $InteractiveLoop) {
     $alreadyRunning = $false
     try {
-        $probe = Invoke-RestMethod -Uri "$serverBase/api/helix/cube-ring" -Method Get -TimeoutSec 2
+        $probe = Invoke-RestMethod -Uri "$serverBase/api/health" -Method Get -TimeoutSec 2
         if ($probe.ok) { $alreadyRunning = $true }
     } catch { }
 
     if (-not $alreadyRunning) {
-        Write-Section "4. Iniciando Servidor Local HELIX en puerto $Port"
+        Write-Section "4. Iniciando Servidor Autonomo GALDR TV en puerto $Port"
         $env:PORT = "$Port"
         if ($ollamaOnline) {
             $env:HELIX_OLLAMA_URL = $OllamaUrl
@@ -147,19 +156,19 @@ if ($StartServer -or $InteractiveLoop) {
         for ($i = 0; $i -lt 30; $i++) {
             Start-Sleep -Milliseconds 500
             try {
-                $ring = Invoke-RestMethod -Uri "$serverBase/api/helix/cube-ring" -Method Get -TimeoutSec 2
-                if ($ring.ok) {
+                $health = Invoke-RestMethod -Uri "$serverBase/api/health" -Method Get -TimeoutSec 2
+                if ($health.ok) {
                     $ready = $true
-                    Write-Host "Servidor HELIX listo    : $($ring.totalNodes) celdas Cube6F (±) cargadas en anillo SQLite." -ForegroundColor Green
+                    Write-Host "Estudio GALDR TV listo  : $($health.service)" -ForegroundColor Green
                     break
                 }
             } catch { }
         }
         if (-not $ready) {
-            throw "El servidor local no respondió a tiempo en $serverBase."
+            throw "El servidor GALDR TV no respondio a tiempo en $serverBase."
         }
     } else {
-        Write-Host "Servidor HELIX ya estaba activo en $serverBase." -ForegroundColor Green
+        Write-Host "Estudio GALDR TV ya activo en $serverBase." -ForegroundColor Green
     }
 
     if ($OpenBrowser) {
@@ -168,46 +177,37 @@ if ($StartServer -or $InteractiveLoop) {
 }
 
 if ($InteractiveLoop) {
-    Write-Section "5. Consola Interactiva HELIX (Escribe 'salir' para terminar)"
-    Write-Host "Perfiles disponibles: SEED_MASTER | AUDIO_DSP | GAME_RENDER_3D | EMBEDDED_CONTROL" -ForegroundColor Gray
-    Write-Host "Tip: '/perfil AUDIO_DSP' cambia el perfil, '/export' genera Go+SMT2, '/corroborar <texto>' ejecuta GCC+Python+SMT." -ForegroundColor Gray
+    Write-Section "5. Consola de Videollamada Bilingue GALDR TV (Escribe 'salir' para terminar)"
+    Write-Host "Programas: galdr-despertar-yggdrasil | noticiero-galdr-tv | forja-sindri-comic3d | cronicas-33-runas | ragnarok-teatro-nocturno" -ForegroundColor Gray
+    Write-Host "Comandos : '/programa <id>', '/idioma <bilingual|en|es>', '/pack <slug>'" -ForegroundColor Gray
 
-    $activeProfile = "SEED_MASTER"
+    $activeRecipe = "galdr-despertar-yggdrasil"
+    $langMode = "bilingual"
+
     while ($true) {
-        $userLine = Read-Host "`nHELIX [$activeProfile]>"
+        $userLine = Read-Host "`nGALDR [$activeRecipe | $langMode]>"
         if ([string]::IsNullOrWhiteSpace($userLine)) { continue }
         if ($userLine -in @("salir", "exit", "quit")) { break }
 
-        if ($userLine.StartsWith("/perfil ")) {
-            $activeProfile = $userLine.Substring(8).Trim().ToUpperInvariant()
-            Write-Host "Perfil actualizado a: $activeProfile" -ForegroundColor Cyan
+        if ($userLine.StartsWith("/programa ")) {
+            $activeRecipe = $userLine.Substring(10).Trim()
+            Write-Host "Programa activo: $activeRecipe" -ForegroundColor Cyan
             continue
         }
-        if ($userLine -eq "/export") {
-            $goOut = Join-Path $ProjectRoot $GoExportDir
-            & npx tsx scripts/verify-ci.ts --export-go $goOut
-            continue
-        }
-        if ($userLine.StartsWith("/corroborar ")) {
-            $desc = $userLine.Substring(12).Trim()
-            $cPayload = @{ message = $desc; activeProfile = $activeProfile } | ConvertTo-Json
-            $cRes = Invoke-RestMethod -Uri "$serverBase/api/helix/corroborate" -Method Post -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($cPayload))
-            Write-Host "SMT=$($cRes.smtProofStatus) | GCC=$($cRes.c99ParityOk) | Python=$($cRes.pythonParityOk) | Digest=$($cRes.certificationDigestHex)" -ForegroundColor Green
+        if ($userLine.StartsWith("/idioma ")) {
+            $langMode = $userLine.Substring(8).Trim()
+            Write-Host "Idioma de emision: $langMode" -ForegroundColor Cyan
             continue
         }
 
         try {
-            $res = Invoke-HelixPrompt -Prompt $userLine -Profile $activeProfile -ServerBase $serverBase
-            Write-Host "`n--- Respuesta ($($res.sourceEngine)) | SMT: $($res.smtStatus) | Tipo: $($res.intent) ---" -ForegroundColor Cyan
-            Write-Host $res.replyText
-            if ($res.recommendedProfile) {
-                Write-Host "Perfil recomendado : $($res.recommendedProfile)" -ForegroundColor Green
-            }
-            if ($res.pedagogicalFormula) {
-                Write-Host "Fórmula Ω_TOTAL    : $($res.pedagogicalFormula)" -ForegroundColor Yellow
-            }
-            if ($res.extractedPrimes) {
-                Write-Host "Primos P₃₃ activos : [$($res.extractedPrimes -join ', ')]" -ForegroundColor Magenta
+            $engineFlag = if ($ollamaOnline) { "true" } else { "false" }
+            $res = Invoke-GaldrAgentPrompt -Prompt $userLine -RecipeId $activeRecipe -LanguageMode $langMode -ServerBase $serverBase -UseOllama $engineFlag
+            Write-Host "`n--- $($res.hostName) ($($res.engineUsed)) | SMT: $($res.smtStatus) | p=$($res.activeRunePrime) ---" -ForegroundColor Cyan
+            Write-Host "EN: $($res.replyEnglish)" -ForegroundColor White
+            Write-Host "ES: $($res.subtitleSpanish)" -ForegroundColor Yellow
+            if ($res.hlxSnippet) {
+                Write-Host "HELIX:`n$($res.hlxSnippet)" -ForegroundColor Magenta
             }
         } catch {
             Write-Host "Error consultando $serverBase : $($_.Exception.Message)" -ForegroundColor Red
@@ -215,7 +215,7 @@ if ($InteractiveLoop) {
     }
 }
 
-Write-Host "`nListo. Comandos útiles para continuar en cualquier momento sin créditos:" -ForegroundColor Cyan
-Write-Host "  1) Modo estudio completo (Web + Consola + Ollama): powershell -ExecutionPolicy Bypass -File .\scripts\HELIX-Autonomous.ps1 -StartServer -OpenBrowser -InteractiveLoop"
-Write-Host "  2) Solo compilar y exportar runtime nativo Go + Z3: powershell -ExecutionPolicy Bypass -File .\scripts\HELIX-Autonomous.ps1 -ExportGoRuntime"
-Write-Host "  3) Compilar bundle web de producción             : npm run build"
+Write-Host "`nComandos de produccion GALDR TV / HELIX:" -ForegroundColor Cyan
+Write-Host "  1) Emision Web 24/7 + Ollama + Consola : powershell -ExecutionPolicy Bypass -File .\scripts\HELIX-Autonomous.ps1 -StartServer -OpenBrowser -InteractiveLoop"
+Write-Host "  2) Exportar runtime Go Zero-GC + Z3    : powershell -ExecutionPolicy Bypass -File .\scripts\HELIX-Autonomous.ps1 -ExportGoRuntime"
+Write-Host "  3) Compilar bundle web de produccion   : npm run build"

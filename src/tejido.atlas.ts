@@ -1,5 +1,5 @@
 // src/tejido.atlas.ts
-// Adaptador entre TejidoVivo / Beats de Sintergia y el Atlas de Materia (15 materiales)
+// Adaptador entre TejidoVivo / Beats de GALDR TV y el Atlas de Materia (15 materiales HELIX)
 
 import { ATLAS_MATERIA, MaterialAtlas, obtenerMaterial } from './atlas.materia';
 import { Beat } from './comic.schema';
@@ -17,20 +17,20 @@ export interface BeatSintergia {
   claveMental: string;
 }
 
-export const MAPA_BEATS_CAPERUCITA: Array<{
+export const MAPA_BEATS_GALDR: Array<{
   matchText: string;
   principalId: string;
   secundariosIds: string[];
 }> = [
-  { matchText: 'madre', principalId: 'capa_roja_lana', secundariosIds: ['cesta_mimbre', 'piel_nina'] },
-  { matchText: 'bosque', principalId: 'hojas_arbol', secundariosIds: ['tronco_arbol', 'capa_roja_lana'] },
-  { matchText: 'lobo aparece', principalId: 'pelaje_lobo', secundariosIds: ['ojo_lobo', 'tierra_bosque'] },
-  { matchText: 'flores', principalId: 'flores_campo', secundariosIds: ['hojas_arbol', 'cielo_diafano'] },
-  { matchText: 'casa de la abuela', principalId: 'madera_puerta', secundariosIds: ['vestido_abuela', 'pelaje_lobo'] },
-  { matchText: 'puerta', principalId: 'luz_ventana', secundariosIds: ['madera_puerta', 'ojo_lobo'] },
-  { matchText: 'ojos', principalId: 'ojo_lobo', secundariosIds: ['dientes_lobo', 'pelaje_lobo'] },
-  { matchText: 'cazador', principalId: 'cielo_diafano', secundariosIds: ['capa_roja_lana', 'tronco_arbol'] },
-  { matchText: 'promete', principalId: 'cielo_diafano', secundariosIds: ['flores_campo', 'cesta_mimbre'] },
+  { matchText: 'yggdrasil', principalId: 'tronco_yggdrasil', secundariosIds: ['hojas_yggdrasil', 'aurora_boreal'] },
+  { matchText: 'aurora', principalId: 'aurora_boreal', secundariosIds: ['luz_bifrost', 'cuarzo_glaciar'] },
+  { matchText: 'runa', principalId: 'roble_observatorio', secundariosIds: ['ojo_mimir_ambar', 'tunica_volva'] },
+  { matchText: 'sindri', principalId: 'oro_forja_sindri', secundariosIds: ['brasas_valhalla', 'basalto_fiordo'] },
+  { matchText: 'forja', principalId: 'oro_forja_sindri', secundariosIds: ['brasas_valhalla', 'cuarzo_glaciar'] },
+  { matchText: 'mímir', principalId: 'ojo_mimir_ambar', secundariosIds: ['aurora_boreal', 'tunica_volva'] },
+  { matchText: 'ragnar', principalId: 'brasas_valhalla', secundariosIds: ['piel_fenrir_gris', 'luz_bifrost'] },
+  { matchText: 'noticiero', principalId: 'biopiel_humana', secundariosIds: ['luz_bifrost', 'manto_runico_lana'] },
+  { matchText: 'cauchy', principalId: 'cuarzo_glaciar', secundariosIds: ['luz_bifrost', 'aurora_boreal'] },
 ];
 
 export function estadoDesdeTension(tension: number): EstadoNarrativo {
@@ -44,9 +44,9 @@ export function resolverMaterialParaBeat(beat: Beat, index: number): {
   secundarios: MaterialAtlas[];
 } {
   const lower = beat.label.toLowerCase();
-  for (const regla of MAPA_BEATS_CAPERUCITA) {
+  for (const regla of MAPA_BEATS_GALDR) {
     if (lower.includes(regla.matchText)) {
-      const principal = obtenerMaterial(regla.principalId) ?? ATLAS_MATERIA.capa_roja_lana;
+      const principal = obtenerMaterial(regla.principalId) ?? ATLAS_MATERIA.manto_runico_lana;
       const secundarios = regla.secundariosIds
         .map((id) => obtenerMaterial(id))
         .filter((m): m is MaterialAtlas => m !== null);
@@ -57,8 +57,8 @@ export function resolverMaterialParaBeat(beat: Beat, index: number): {
   const all = Object.values(ATLAS_MATERIA);
   if (beat.tension >= 0.75) {
     return {
-      principal: ATLAS_MATERIA.ojo_lobo,
-      secundarios: [ATLAS_MATERIA.luz_ventana, ATLAS_MATERIA.capa_roja_lana],
+      principal: ATLAS_MATERIA.ojo_mimir_ambar,
+      secundarios: [ATLAS_MATERIA.luz_bifrost, ATLAS_MATERIA.manto_runico_lana],
     };
   }
   const principal = all[index % all.length];

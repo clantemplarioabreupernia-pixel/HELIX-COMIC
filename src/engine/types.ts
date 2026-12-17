@@ -1,5 +1,5 @@
 /**
- * Tipos compartidos para Cristal Cómics — Teatro Dimensional & 8 Leyes Studio.
+ * Tipos compartidos para GALDR TV & GALDR Comic — Lenguaje HELIX + Teatro Dimensional.
  */
 
 export type HermeticLawId =
@@ -23,6 +23,19 @@ export interface HermeticLawEvaluation {
   smtConstraint: string;
 }
 
+export type GaldrSceneKey =
+  | 'yggdrasil_aurora'
+  | 'runas_observatorio'
+  | 'forja_sindri'
+  | 'estudio_galdr_tv';
+
+export type LanguageMode = 'bilingual' | 'en' | 'es';
+
+export type BroadcastSpaceId =
+  | 'estudio_galdr_tv'
+  | 'yggdrasil_aurora'
+  | 'forja_sindri';
+
 export interface ComicCue {
   id: string;
   title: string;
@@ -30,10 +43,10 @@ export interface ComicCue {
   text: string;
   startSec: number;
   endSec: number;
-  sceneKey: 'caperucita_bosque' | 'caperucita_lobo' | 'observatorio_leyes' | 'teatro_escenario';
+  sceneKey: GaldrSceneKey;
   cameraZ: number;
   cameraYawDeg: number;
-  polarityBalance: number; // -1 (sombra nocturna) a +1 (luz áurea)
+  polarityBalance: number; // -1 (sombra nórdica) a +1 (luz áurea)
   harmonicHz: number;
   crystalFacetCount: number;
 }
@@ -73,6 +86,7 @@ export interface ParsedQOmegaRecipe {
 export interface CristalManifest {
   version: 'cristal-v1';
   generador: 'Sintergia';
+  language?: 'HELIX-V2';
   timestamp: string;
   fps: number;
   width: number;
@@ -87,12 +101,18 @@ export interface CristalManifest {
   guion: {
     archivo: string;
     fingerprint: string;
+    helixArchivo?: string;
+    galdrReceta?: string;
   };
   video: {
     archivo: string;
     mime: string;
   };
   audio: null | {
+    archivo: string;
+    mime: string;
+  };
+  imagen?: {
     archivo: string;
     mime: string;
   };
@@ -107,6 +127,8 @@ export interface CristalManifest {
     freq432HzStart: number;
     sampleRateHz: number;
     channels: number;
+    pauliSoaBytesPerCell?: number;
+    weberFechnerThreshold?: number;
   };
   fichas: Array<{ id: string; title: string; sha256: string }>;
 }
@@ -145,10 +167,12 @@ export interface CristalPackResult {
   smt2: string;
   smtSalida: 'sat' | 'unsat' | 'unknown';
   entries: CristalArchiveEntryInfo[];
+  helixScript?: string;
+  galdrJson?: string;
 }
 
 export interface StorybookAssetEntry {
-  key: ComicCue['sceneKey'];
+  key: GaldrSceneKey;
   title: string;
   imageUrl: string;
   palettePrimary: string;

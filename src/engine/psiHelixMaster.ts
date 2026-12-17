@@ -1,13 +1,11 @@
 // src/engine/psiHelixMaster.ts
 // Ecuación Generadora Maestra Unificada Ψ_HELIX(t) sobre el subanillo primo P_33 en aritmética entera Q16.16.
-// Fusiona secuencialmente las 33 Leyes HELIX + 8 Leyes Herméticas + 15 Materiales Atlas
-// en un único Tensor de Estado que proyecta los 6 canales sincrónicos B_6(p_k):
-//   1. Imagen & Color Espectral (Cauchy + Dispersión Subsuperficial)
-//   2. Video & Movimiento 6D (LiDAR Fibonacci + Bloch SU(2) + Toric-Kalman + Weber-Fechner)
-//   3. Música & Armonía Pitagórica (432 Hz)
-//   4. Voces & Fonemas (F1, F2, F3 + articulación facial + Φ_voz)
-//   5. Materia & Física Viva (Tensor Cauchy σ_Q16 + Kelvin-Voigt + Curl Navier-Stokes 3D)
-//   6. Verdad & Memoria Espejo (SHA-256 Merkle + Polaridad ±33 + SMT)
+// FUSIÓN TOTAL 56 -> 1:
+//   - 33 Leyes Matemáticas HELIX (R_1..R_33)
+//   -  8 Leyes Herméticas (Mentalismo, Correspondencia, Vibración, Polaridad, Ritmo, Causa-Efecto, Género, Síntesis)
+//   - 15 Materiales Físicos de ATLAS_MATERIA (M_1..M_15)
+// Todo colapsa en UN ÚNICO RESULTADO algebraico Ω_56 ∈ Q(P_33) ∩ Q16.16 y Ψ_HELIX(t),
+// el cual proyecta simultáneamente Imagen, Video, Texto, Cinematografía, Música 432 Hz, Voz y Verdad Merkle.
 
 import { ATLAS_MATERIA, MaterialAtlas } from '../atlas.materia';
 import { Beat, Recipe } from '../comic.schema';
@@ -25,6 +23,7 @@ import {
   formatRationalP33,
   makeRationalP33,
   mulRationalP33,
+  RationalP33,
 } from '../utils/rationalP33';
 import { evaluateTensionAt } from './deterministic';
 import { sha256Hex } from './deterministicHash';
@@ -50,12 +49,54 @@ export interface SequentialFusionStep {
   emergingCapability: string;
 }
 
+export type Unified56Category = 'ley_matematica' | 'ley_hermetica' | 'material_fisico';
+
+export interface Unified56Step {
+  step: number; // 1..56
+  category: Unified56Category;
+  id: string;
+  name: string;
+  prime: number;
+  factorDecimal: string;
+  cumulativeFraction: string;
+  cumulativeDecimal: string;
+  cumulativeQ16: number;
+  denominatorInP33: boolean;
+  contributionSummary: string;
+}
+
+export interface Total56UnificationResult {
+  totalComponents: 56;
+  mathLawsCount: 33;
+  hermeticLawsCount: 8;
+  materialsCount: 15;
+  omega56Q16: number;
+  omega56Fraction: string;
+  omega56Decimal: string;
+  allInP33: boolean;
+  blendedMaterial: MaterialAtlas;
+  unifiedReactionSignature: string;
+  steps: Unified56Step[];
+}
+
 export interface PsiHelixFrameState {
   tSec: number;
-  /** Entero Q16.16 maestro sumado sobre los 33 primos */
+  /** Entero Q16.16 maestro unificado (33 Leyes + 8 Herméticas + 15 Materiales -> 1 resultado) */
   psiMasterQ16: number;
   psiNormalized: number;
   fnv1aHex: string;
+  /** Resultado algebraico único de las 56 componentes */
+  fusion56: {
+    totalComponents: 56;
+    mathLawsCount: 33;
+    hermeticLawsCount: 8;
+    materialsCount: 15;
+    omega56Q16: number;
+    omega56Fraction: string;
+    omega56Decimal: string;
+    allInP33: boolean;
+    unifiedReactionSignature: string;
+  };
   /** Primo dominante activo p* ∈ P_33 y secundario p2* */
   dominantToken: PrimitiveToken;
   harmonicToken: PrimitiveToken;
@@ -109,7 +150,7 @@ export interface PsiHelixFrameState {
     phiVozSample: number;
     waveform32: Float32Array;
   };
-  /** Canal 5: Materia & Física Viva */
+  /** Canal 5: Materia & Física Viva (fusión de los 15 materiales en 1 tensor) */
   materiaViscoQ16: {
     material: MaterialAtlas;
     stressQ16: number;
@@ -130,7 +171,10 @@ export interface PsiHelixFrameState {
 }
 
 const P33_BOUNDED_DEN = 2772000000n; // 2^8 * 3^2 * 5^7 * 7 * 11 (100% en P_33)
+const P33_RATIONAL_SCALE = 1000000n; // 2^6 * 5^6 (divisor exacto de P33_BOUNDED_DEN)
 const PHI = (1 + Math.sqrt(5)) / 2;
+const HALF_RATIONAL = makeRationalP33(1n, 2n);
+const COUP_RATIONAL = makeRationalP33(1n, 12n);
 
 const EMERGING_CAPABILITIES_33: string[] = [
   'Principio de mínima acción física para trayectorias de escena.',
@@ -165,21 +209,33 @@ const EMERGING_CAPABILITIES_33: string[] = [
   'Tensor sólido-fluido viscoelástico 3D evaluado en Q16.16 puro.',
   'Unificación geométrica sagrada (φ, A₂, χ) para composición.',
   'Atención causal entera Transformer P₃₃ Q16.16 para dirección dramática.',
-  'Ecuación Maestra Ψ_HELIX ejecutable: audio, video, voz, materia y sello en 1 paso.',
+  'Base algebraica R₃₃ lista para fundirse con las 8 Leyes Herméticas y los 15 Materiales.',
 ];
 
 let cachedSequentialChain: SequentialFusionStep[] | null = null;
+let cachedAcc33Rational: RationalP33 | null = null;
+
+function fuseStepBoundedP33(accQ: RationalP33, termQ: RationalP33): RationalP33 {
+  const avg = mulRationalP33(addRationalP33(accQ, termQ), HALF_RATIONAL);
+  const inter = mulRationalP33(COUP_RATIONAL, mulRationalP33(accQ, termQ));
+  const sum = addRationalP33(avg, inter);
+  const boundedNum = (sum.num * P33_BOUNDED_DEN) / sum.den;
+  return makeRationalP33(boundedNum, P33_BOUNDED_DEN);
+}
+
+function rationalFromUnitFloat(x: number): RationalP33 {
+  const clamped = Math.max(0.01, Math.min(2.0, Number.isFinite(x) ? x : 0.5));
+  const scaled = BigInt(Math.round(clamped * Number(P33_RATIONAL_SCALE)));
+  return makeRationalP33(scaled > 0n ? scaled : 1n, P33_RATIONAL_SCALE);
+}
 
 /**
- * Ejecuta la mezcla secuencial acumulativa real:
+ * Ejecuta la mezcla secuencial acumulativa real de las 33 Leyes Matemáticas:
  *   R_1 = L_1, R_k = (R_{k-1} + L_k)/2 + (1/12)*R_{k-1}*L_k  (proyectado al subanillo P_33)
- * devolviendo los 33 pasos trazables hacia Ψ_HELIX.
  */
 export function computeSequential33FusionChain(): SequentialFusionStep[] {
   if (cachedSequentialChain) return cachedSequentialChain;
 
-  const half = makeRationalP33(1n, 2n);
-  const coup = makeRationalP33(1n, 12n);
   let accQ = HELIX_33_UNIFIED_LAWS[0].lagrangianQ;
   const steps: SequentialFusionStep[] = [];
 
@@ -188,11 +244,7 @@ export function computeSequential33FusionChain(): SequentialFusionStep[] {
     const token = PRIMITIVE_TOKENS[i] ?? PRIMITIVE_TOKENS[0];
 
     if (i > 0) {
-      const avg = mulRationalP33(addRationalP33(accQ, law.lagrangianQ), half);
-      const inter = mulRationalP33(coup, mulRationalP33(accQ, law.lagrangianQ));
-      const sum = addRationalP33(avg, inter);
-      const boundedNum = (sum.num * P33_BOUNDED_DEN) / sum.den;
-      accQ = makeRationalP33(boundedNum, P33_BOUNDED_DEN);
+      accQ = fuseStepBoundedP33(accQ, law.lagrangianQ);
     }
 
     const decStr = rationalToExactDecimalString(accQ, 8);
@@ -221,8 +273,273 @@ export function computeSequential33FusionChain(): SequentialFusionStep[] {
     });
   }
 
+  cachedAcc33Rational = accQ;
   cachedSequentialChain = steps;
   return steps;
+}
+
+const ATLAS_LIST: MaterialAtlas[] = Object.values(ATLAS_MATERIA);
+
+/**
+ * FUSIÓN TOTAL 56 -> 1:
+ * Mezcla en una sola cadena algebraica exacta sobre P_33:
+ *   Pasos  1..33 -> 33 Leyes Matemáticas HELIX
+ *   Pasos 34..41 ->  8 Leyes Herméticas (evaluadas en t)
+ *   Pasos 42..56 -> 15 Materiales de ATLAS_MATERIA
+ * Devuelven UN ÚNICO escalar racional Ω_56 en P_33 (Q16.16) y UN ÚNICO Material Sintético Unificado.
+ */
+export function computeTotal56Unification(params?: {
+  seed?: number;
+  tension?: number;
+  dissipationK?: number;
+  tSec?: number;
+  polarityBalance?: number;
+  activeAct?: number;
+  fps?: number;
+  layersCount?: number;
+  beatsCount?: number;
+}): Total56UnificationResult {
+  const base33 = computeSequential33FusionChain();
+  let accQ = cachedAcc33Rational ?? HELIX_33_UNIFIED_LAWS[0].lagrangianQ;
+
+  const seed = Math.abs(Math.trunc(params?.seed ?? 10457)) || 10457;
+  const tension = Math.max(0, Math.min(1, params?.tension ?? 0.45));
+  const k = Math.max(0.001, params?.dissipationK ?? 0.02);
+  const t = Math.max(0, params?.tSec ?? 0);
+  const polSign = (params?.polarityBalance ?? 1) >= 0 ? 1 : -1;
+  const act = params?.activeAct ?? 1;
+  const fps = params?.fps ?? 60;
+  const layersCount = params?.layersCount ?? 6;
+  const beatsCount = params?.beatsCount ?? 9;
+
+  const steps: Unified56Step[] = base33.map((s) => ({
+    step: s.step,
+    category: 'ley_matematica',
+    id: s.lawId,
+    name: s.lawName,
+    prime: s.prime,
+    factorDecimal: s.lawLagrangianDecimal,
+    cumulativeFraction: s.cumulativeFraction,
+    cumulativeDecimal: s.cumulativeDecimal,
+    cumulativeQ16: s.cumulativeQ16,
+    denominatorInP33: s.denominatorInP33,
+    contributionSummary: s.emergingCapability,
+  }));
+
+  // --- Pasos 34..41: Las 8 Leyes Herméticas ---
+  const nemesisDecay = Math.exp(-2 * k * Math.min(25, t * 0.08));
+  const hermeticSpecs: Array<{
+    id: string;
+    name: string;
+    prime: number;
+    value: number;
+    summary: string;
+  }> = [
+    {
+      id: 'herm_mentalismo',
+      name: '1ª Ley Hermética · Mentalismo',
+      prime: 101,
+      value: 0.4 + 0.5 * ((seed % 97) / 97),
+      summary: `Semilla determinista ${seed} acoplada a intención de escena.`,
+    },
+    {
+      id: 'herm_correspondencia',
+      name: '2ª Ley Hermética · Correspondencia',
+      prime: 103,
+      value: 0.55 + 0.35 * Math.min(1, layersCount / 8),
+      summary: `Proporción espacial 2D↔3D sobre ${layersCount} planos dimensionales.`,
+    },
+    {
+      id: 'herm_vibracion',
+      name: '3ª Ley Hermética · Vibración',
+      prime: 107,
+      value: 0.35 + 0.6 * tension * (fps / 60),
+      summary: `Cadencia ${fps} fps con vibración instantánea ${(tension * 100).toFixed(0)}%.`,
+    },
+    {
+      id: 'herm_polaridad',
+      name: '4ª Ley Hermética · Polaridad',
+      prime: 109,
+      value: polSign > 0 ? 0.82 : 0.38,
+      summary: `Balance de contraste lumínico (${polSign > 0 ? '+33 Áureo' : '−33 Sombra'}).`,
+    },
+    {
+      id: 'herm_ritmo',
+      name: '5ª Ley Hermética · Ritmo',
+      prime: 113,
+      value: 0.3 + 0.65 * nemesisDecay,
+      summary: `Curva exponencial Némesis e^(−2κt) = ${nemesisDecay.toFixed(4)}.`,
+    },
+    {
+      id: 'herm_causa_efecto',
+      name: '6ª Ley Hermética · Causa y Efecto',
+      prime: 127,
+      value: 0.45 + 0.45 * Math.min(1, beatsCount / 12),
+      summary: `${beatsCount} beats causales encadenados en actos (Acto ${act}).`,
+    },
+    {
+      id: 'herm_genero',
+      name: '7ª Ley Hermética · Género Creativo',
+      prime: 131,
+      value: 0.52 + 0.4 * Math.abs(Math.sin(t * 0.4 + tension * Math.PI)),
+      summary: 'Complemento estructural Stride-7 SoA y prisma cristalino.',
+    },
+    {
+      id: 'herm_sintesis',
+      name: '8ª Ley Hermética · Síntesis Unitaria',
+      prime: 137,
+      value: 0.65 + 0.3 * (tension * nemesisDecay),
+      summary: 'Convergencia hacia sello criptográfico y raíz Merkle.',
+    },
+  ];
+
+  for (let h = 0; h < hermeticSpecs.length; h++) {
+    const hs = hermeticSpecs[h];
+    const hRational = rationalFromUnitFloat(hs.value);
+    accQ = fuseStepBoundedP33(accQ, hRational);
+    const decStr = rationalToExactDecimalString(accQ, 8);
+    const decNum = Number(decStr);
+    const q16Val = Math.round(decNum * Q16_ONE) | 0;
+    const denCheck = checkDenominatorInP33(accQ.den);
+    steps.push({
+      step: 34 + h,
+      category: 'ley_hermetica',
+      id: hs.id,
+      name: hs.name,
+      prime: hs.prime,
+      factorDecimal: hs.value.toFixed(4),
+      cumulativeFraction: formatRationalP33(accQ),
+      cumulativeDecimal: decNum.toFixed(6),
+      cumulativeQ16: q16Val,
+      denominatorInP33: denCheck.inSubringP33,
+      contributionSummary: hs.summary,
+    });
+  }
+
+  // --- Pasos 42..56: Los 15 Materiales Físicos de ATLAS_MATERIA ---
+  let wSum = 0;
+  let bCohesion = 0;
+  let bVolumen = 0;
+  let bAmort = 0;
+  let bResp = 0;
+  let bRigidez = 0;
+  let bRefrac = 0;
+  let bViento = 0;
+  let bClimax = 0;
+  let bReposo = 0;
+  const bColorBase: [number, number, number] = [0, 0, 0];
+  const bColorSec: [number, number, number] = [0, 0, 0];
+
+  for (let m = 0; m < ATLAS_LIST.length; m++) {
+    const mat = ATLAS_LIST[m];
+    const tok = PRIMITIVE_TOKENS[(m * 2) % PRIMITIVE_TOKENS.length];
+    const dynamicResponse =
+      mat.respuestaClimax * tension +
+      mat.respuestaReposo * (1 - tension) +
+      mat.respuestaViento * (0.25 + 0.25 * Math.sin(t * 0.5 + m));
+    const matEnergy = Math.max(
+      0.12,
+      Math.min(
+        1.6,
+        mat.cohesion * 0.35 +
+          mat.refraccion * 0.35 +
+          mat.rigidez * 0.2 +
+          dynamicResponse * 0.45,
+      ),
+    );
+
+    const mRational = rationalFromUnitFloat(matEnergy);
+    accQ = fuseStepBoundedP33(accQ, mRational);
+    const decStr = rationalToExactDecimalString(accQ, 8);
+    const decNum = Number(decStr);
+    const q16Val = Math.round(decNum * Q16_ONE) | 0;
+    const denCheck = checkDenominatorInP33(accQ.den);
+
+    // Peso del material m en el tensor físico único de los 15 materiales
+    const weight = 0.35 + dynamicResponse + mat.refraccion * 0.3;
+    wSum += weight;
+    bCohesion += mat.cohesion * weight;
+    bVolumen += mat.volumen * weight;
+    bAmort += mat.amortiguamiento * weight;
+    bResp += mat.frecuenciaRespiracion * weight;
+    bRigidez += mat.rigidez * weight;
+    bRefrac += mat.refraccion * weight;
+    bViento += mat.respuestaViento * weight;
+    bClimax += mat.respuestaClimax * weight;
+    bReposo += mat.respuestaReposo * weight;
+    bColorBase[0] += mat.colorBase[0] * weight;
+    bColorBase[1] += mat.colorBase[1] * weight;
+    bColorBase[2] += mat.colorBase[2] * weight;
+    bColorSec[0] += mat.colorSecundario[0] * weight;
+    bColorSec[1] += mat.colorSecundario[1] * weight;
+    bColorSec[2] += mat.colorSecundario[2] * weight;
+
+    steps.push({
+      step: 42 + m,
+      category: 'material_fisico',
+      id: `mat_${mat.id}`,
+      name: `Material ${m + 1}/15 · ${mat.nombre}`,
+      prime: tok.prime,
+      factorDecimal: matEnergy.toFixed(4),
+      cumulativeFraction: formatRationalP33(accQ),
+      cumulativeDecimal: decNum.toFixed(6),
+      cumulativeQ16: q16Val,
+      denominatorInP33: denCheck.inSubringP33,
+      contributionSummary: `${mat.claveMental} (refracción ${mat.refraccion}, rigidez ${mat.rigidez}).`,
+    });
+  }
+
+  const invW = wSum > 0 ? 1 / wSum : 1;
+  const blendedMaterial: MaterialAtlas = {
+    id: 'materia_unificada_15',
+    nombre: 'Materia Sintética Unificada (15/15)',
+    claveMental: 'Fusión visco-óptica de los 15 materiales del Atlas',
+    cohesion: Number((bCohesion * invW).toFixed(4)),
+    volumen: Number((bVolumen * invW).toFixed(4)),
+    amortiguamiento: Number((bAmort * invW).toFixed(4)),
+    frecuenciaRespiracion: Number((bResp * invW).toFixed(4)),
+    rigidez: Number((bRigidez * invW).toFixed(4)),
+    colorBase: [
+      Number((bColorBase[0] * invW).toFixed(4)),
+      Number((bColorBase[1] * invW).toFixed(4)),
+      Number((bColorBase[2] * invW).toFixed(4)),
+    ],
+    colorSecundario: [
+      Number((bColorSec[0] * invW).toFixed(4)),
+      Number((bColorSec[1] * invW).toFixed(4)),
+      Number((bColorSec[2] * invW).toFixed(4)),
+    ],
+    textura: 'vidrio',
+    refraccion: Number((bRefrac * invW).toFixed(4)),
+    respuestaViento: Number((bViento * invW).toFixed(4)),
+    respuestaClimax: Number((bClimax * invW).toFixed(4)),
+    respuestaReposo: Number((bReposo * invW).toFixed(4)),
+    restricciones: {
+      cohesionMin: 0,
+      cohesionMax: 1,
+      volumenMin: 0,
+      volumenMax: 1,
+      respiracionMin: 0,
+      respiracionMax: 2,
+    },
+  };
+
+  const finalStep = steps[steps.length - 1];
+  const allInP33 = steps.every((s) => s.denominatorInP33);
+
+  return {
+    totalComponents: 56,
+    mathLawsCount: 33,
+    hermeticLawsCount: 8,
+    materialsCount: 15,
+    omega56Q16: finalStep.cumulativeQ16,
+    omega56Fraction: finalStep.cumulativeFraction,
+    omega56Decimal: finalStep.cumulativeDecimal,
+    allInP33,
+    blendedMaterial,
+    unifiedReactionSignature: `Ω56(${finalStep.cumulativeQ16})·P33[${allInP33 ? 'EXACT' : 'NORM'}]·${blendedMaterial.refraccion.toFixed(3)}n`,
+    steps,
+  };
 }
 
 /** Convierte longitud de onda visible [380..750] nm en RGB físicamente aproximado [0..255] */
@@ -289,21 +606,6 @@ function fnv1aMix(h: number, v: number): number {
   return hash >>> 0;
 }
 
-function resolveAtlasMaterialForContext(label: string, dominantToken: PrimitiveToken): MaterialAtlas {
-  const low = label.toLowerCase();
-  if (low.includes('caperu') || low.includes('roja')) return ATLAS_MATERIA.capa_roja_lana;
-  if (low.includes('ojos') || low.includes('boca') || low.includes('lobo')) {
-    return low.includes('ojos') ? ATLAS_MATERIA.ojo_lobo : ATLAS_MATERIA.pelaje_lobo;
-  }
-  if (low.includes('abuela') || low.includes('casa') || low.includes('puerta')) {
-    return ATLAS_MATERIA.madera_puerta;
-  }
-  if (low.includes('flores') || low.includes('camino')) return ATLAS_MATERIA.flores_campo;
-  if (low.includes('bosque') || low.includes('árbol')) return ATLAS_MATERIA.hojas_arbol;
-  if (low.includes('cazador')) return ATLAS_MATERIA.luz_ventana;
-  return ATLAS_MATERIA[dominantToken.atlasMaterialId] ?? ATLAS_MATERIA.capa_roja_lana;
-}
-
 export interface PsiEvalInput {
   seed: number;
   tension: number;
@@ -313,11 +615,16 @@ export interface PsiEvalInput {
   activeLabel: string;
   activeAct: number;
   prevWeberMetric?: number;
+  fps?: number;
+  layersCount?: number;
+  beatsCount?: number;
 }
 
 /**
  * Evaluador núcleo Q16.16 de la Ecuación Maestra Unificada Ψ_HELIX(t):
- *   Ψ_HELIX(t) = Σ_{k=1}^{33} floor((G_k(p_k) * exp(-2κ_k t) * U_SU2(θ_k)) * 2^16) ⊗ B_6(p_k)
+ *   1. Fusiona primero las 56 componentes (33 Leyes + 8 Herméticas + 15 Materiales) -> Ω_56(t) ∈ P_33
+ *   2. Evalúa el tensor Ψ_HELIX(t) = Ω_56(t) ⊗ Σ_{k=1}^{33} floor((G_k·e^{-2κt}·U_SU2) 2^16) ⊗ B_6(p_k)
+ *   3. Proyecta ese ÚNICO resultado simultáneamente en los 6 canales audiovisuales, físicos y criptográficos.
  */
 export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
   const chain = computeSequential33FusionChain();
@@ -330,6 +637,19 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
   const k = Math.max(0.001, input.dissipationK);
   const polaritySign: 33 | -33 = input.polarityBalance >= 0 ? 33 : -33;
   const seedMod = (Math.abs(Math.trunc(input.seed)) || 10457) % 137;
+
+  // Fusión total de 56 componentes (33 Matemáticas + 8 Herméticas + 15 Materiales -> 1 resultado único)
+  const total56 = computeTotal56Unification({
+    seed: input.seed,
+    tension: tensionClamped,
+    dissipationK: k,
+    tSec: t,
+    polarityBalance: input.polarityBalance,
+    activeAct: input.activeAct,
+    fps: input.fps,
+    layersCount: input.layersCount,
+    beatsCount: input.beatsCount,
+  });
 
   // Ley 5 (Ritmo / Némesis): decaimiento exponencial convertido a Q16.16
   const nemesisFloat = Math.exp(-2 * k * Math.min(25, t * 0.08));
@@ -348,25 +668,33 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
     const tok = PRIMITIVE_TOKENS[i];
     const lawStep = chain[i];
 
-    // Factor Gödel G_k(p_k) + acoplamiento con semilla (Mentalismo) y acción R_k
-    const godelResonance = 0.55 + 0.45 * Math.cos(((seedMod * tok.prime) % 137) * ((Math.PI * 2) / 137));
+    // Factor Gödel G_k(p_k) acoplado con Ω_56 y semilla
+    const omegaPhase = (total56.omega56Q16 / Q16_ONE) * Math.PI;
+    const godelResonance =
+      0.55 + 0.45 * Math.cos(((seedMod * tok.prime) % 137) * ((Math.PI * 2) / 137) + omegaPhase * 0.25);
     const godelQ16 = floatToQ16(godelResonance);
 
     // Factor unitario SU(2) U(θ_k, t)
-    const su2Phase = tok.fibonacciThetaRad + t * (0.28 + tensionClamped * 0.55) + (lawStep.cumulativeQ16 / Q16_ONE);
+    const su2Phase =
+      tok.fibonacciThetaRad +
+      t * (0.28 + tensionClamped * 0.55) +
+      lawStep.cumulativeQ16 / Q16_ONE +
+      omegaPhase * 0.5;
     const su2Unit = 0.5 + 0.5 * Math.cos(su2Phase);
     const su2Q16 = floatToQ16(su2Unit);
 
-    // Multiplicación exacta entera Q16.16 (sin deriva flotante)
+    // Multiplicación exacta entera Q16.16
     const wPartial = q16Mul(godelQ16, nemesisQ16);
     const wTok = q16Mul(q16Mul(wPartial, su2Q16), tensionQ16);
-    const signedW = polaritySign > 0 ? wTok : (q16Mul(wTok, floatToQ16(0.92)) | 0);
+    const signedW = polaritySign > 0 ? wTok : q16Mul(wTok, floatToQ16(0.92)) | 0;
     weights[i] = signedW;
 
     psiMasterQ16 = (psiMasterQ16 + signedW) | 0;
     fnv = fnv1aMix(fnv, signedW);
 
-    const score = Math.abs(signedW) + (tok.index === ((Math.floor(t * 0.45 + input.activeAct * 7) % 33) + 1) ? 14000 : 0);
+    const score =
+      Math.abs(signedW) +
+      (tok.index === ((Math.floor(t * 0.45 + input.activeAct * 7) % 33) + 1) ? 14000 : 0);
     if (score > bestScore) {
       secondScore = bestScore;
       secondIdx = bestIdx;
@@ -378,20 +706,25 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
     }
   }
 
-  psiMasterQ16 = (psiMasterQ16 + q16Mul(seqActionQ16, omegaRef.finalXQ16)) | 0;
+  // Acoplar el resultado único Ω_56 directamente al tensor maestro Ψ_HELIX(t)
+  psiMasterQ16 = (psiMasterQ16 + q16Mul(total56.omega56Q16, omegaRef.finalXQ16)) | 0;
+  fnv = fnv1aMix(fnv, total56.omega56Q16);
   const psiNormalized = Math.max(-2, Math.min(2, q16ToFloat(psiMasterQ16) / 12));
 
   const dom = PRIMITIVE_TOKENS[bestIdx] ?? PRIMITIVE_TOKENS[0];
   const harm = PRIMITIVE_TOKENS[secondIdx] ?? PRIMITIVE_TOKENS[1];
-  const material = resolveAtlasMaterialForContext(input.activeLabel, dom);
+  const material = total56.blendedMaterial;
 
-  // --- CANAL 1: Imagen & Color Espectral (Cauchy) ---
-  const cauchyTriple = computeCauchySpectralTriple(1.458 + material.refraccion * 0.08);
+  // --- CANAL 1: Imagen & Color Espectral (Cauchy + Fusión de 15 Materiales + Ω_56) ---
+  const cauchyTriple = computeCauchySpectralTriple(1.458 + material.refraccion * 0.12);
   const specLambda = Number(
-    Math.max(380, Math.min(750, dom.wavelengthNm * 0.72 + harm.wavelengthNm * 0.28)).toFixed(2),
+    Math.max(
+      380,
+      Math.min(750, dom.wavelengthNm * 0.68 + harm.wavelengthNm * 0.24 + (total56.omega56Q16 % 60)),
+    ).toFixed(2),
   );
   const nActive = Number(
-    (1.458 + material.refraccion * 0.08 + 0.00354 / Math.pow(specLambda / 1000, 2)).toFixed(6),
+    (1.458 + material.refraccion * 0.12 + 0.00354 / Math.pow(specLambda / 1000, 2)).toFixed(6),
   );
   const specRgb = wavelengthNmToRgb(specLambda);
   const matRgb: [number, number, number] = [
@@ -399,11 +732,10 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
     Math.round(material.colorBase[1] * 255),
     Math.round(material.colorBase[2] * 255),
   ];
-  // Fusión equilibrada entre color espectral físico P33 y pigmento del Atlas
   const blendedRgb: [number, number, number] = [
-    Math.round(specRgb[0] * 0.58 + matRgb[0] * 0.42),
-    Math.round(specRgb[1] * 0.58 + matRgb[1] * 0.42),
-    Math.round(specRgb[2] * 0.58 + matRgb[2] * 0.42),
+    Math.round(specRgb[0] * 0.54 + matRgb[0] * 0.46),
+    Math.round(specRgb[1] * 0.54 + matRgb[1] * 0.46),
+    Math.round(specRgb[2] * 0.54 + matRgb[2] * 0.46),
   ];
   const rimRgb = wavelengthNmToRgb(harm.wavelengthNm);
 
@@ -448,18 +780,20 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
       0.16 * Math.sin(2 * Math.PI * f3Hz * localT) * Math.exp(-d3 * (localT % 0.25));
   }
 
-  // --- CANAL 5: Materia & Física Viva (Cauchy Tensor Q16.16 + Curl 3D) ---
+  // --- CANAL 5: Materia & Física Viva (Tensor único de los 15 Materiales + Curl 3D) ---
   const curl = computeCurlNoise3D(fibonacciVec[0], fibonacciVec[1], fibonacciVec[2], t, 1.35);
   const elasticQ16 = floatToQ16(material.rigidez * 0.45 + tensionClamped * 0.55);
   const viscousQ16 = floatToQ16(material.amortiguamiento * 0.25 * (0.5 + Math.abs(curl.vx)));
   const cModQ16 = floatToQ16(1.0 + material.cohesion * 1.4);
   const stressQ16 = (q16Mul(cModQ16, elasticQ16) + viscousQ16) | 0;
-  const detJacobianF = Number(Math.max(0.12, 1.0 + tensionClamped * 0.22 + curl.vz * 0.08).toFixed(5));
+  const detJacobianF = Number(
+    Math.max(0.12, 1.0 + tensionClamped * 0.22 + curl.vz * 0.08).toFixed(5),
+  );
 
   // --- CANAL 6: Verdad & Memoria Espejo ---
-  const godelSig = `P33[${dom.prime}×${harm.prime}]·R33(${seqActionQ16})`;
+  const godelSig = `Ω56(${total56.omega56Q16})·P33[${dom.prime}×${harm.prime}]`;
   const frameDigestHex = sha256Hex(
-    `PSI_HELIX|${input.seed}|${t.toFixed(4)}|${psiMasterQ16}|${dom.prime}|${harm.prime}|${polaritySign}|${stressQ16}`,
+    `PSI_HELIX_56|${input.seed}|${t.toFixed(4)}|${psiMasterQ16}|${total56.omega56Q16}|${dom.prime}|${harm.prime}|${polaritySign}|${stressQ16}`,
   );
 
   return {
@@ -467,6 +801,17 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
     psiMasterQ16,
     psiNormalized,
     fnv1aHex: `0x${(fnv >>> 0).toString(16).padStart(8, '0')}`,
+    fusion56: {
+      totalComponents: 56,
+      mathLawsCount: 33,
+      hermeticLawsCount: 8,
+      materialsCount: 15,
+      omega56Q16: total56.omega56Q16,
+      omega56Fraction: total56.omega56Fraction,
+      omega56Decimal: total56.omega56Decimal,
+      allInP33: total56.allInP33,
+      unifiedReactionSignature: total56.unifiedReactionSignature,
+    },
     dominantToken: dom,
     harmonicToken: harm,
     primeWeightsQ16: weights,
@@ -535,7 +880,7 @@ export function evaluatePsiHelixCore(input: PsiEvalInput): PsiHelixFrameState {
       mirrorParity: polaritySign,
       godelSignature: godelSig,
       frameDigestHex,
-      smtVerified: detJacobianF > 0.05 && checkDenominatorInP33(P33_BOUNDED_DEN).inSubringP33,
+      smtVerified: detJacobianF > 0.05 && total56.allInP33,
     },
   };
 }
@@ -549,7 +894,7 @@ function findBeatAt(beats: Beat[], tSec: number): Beat {
 }
 
 /**
- * Envuelve Recipe (8 Leyes Herméticas) para evaluar Ψ_HELIX(t) en cualquier componente de estudio.
+ * Envuelve Recipe (8 Leyes Herméticas) para evaluar Ψ_HELIX(t) con las 56 componentes unificadas.
  */
 export function evaluatePsiHelixForRecipe(
   recipe: Recipe,
@@ -576,6 +921,9 @@ export function evaluatePsiHelixForRecipe(
     activeLabel: beat.label,
     activeAct: beat.act,
     prevWeberMetric,
+    fps: recipe.vibration.fps,
+    layersCount: recipe.dimensioning.layers.length,
+    beatsCount: recipe.vibration.beats.length,
   });
 }
 
@@ -590,12 +938,13 @@ export function synthesizePsiHelixAudioWav(
 ): Uint8Array {
   const safeDur = Math.max(2, Math.min(12, durationAudioSec));
   const numFrames = Math.floor(sampleRate * safeDur);
-  const seed = parseInt(parsed.selloResonancia.replace(/[^0-9]/g, '').slice(0, 8) || '56073372', 10) || 56073372;
+  const seed =
+    parseInt(parsed.selloResonancia.replace(/[^0-9]/g, '').slice(0, 8) || '56073372', 10) ||
+    56073372;
   const totalStorySec = Math.max(1, parsed.duracionSeg);
   const segments = 24;
   const segDur = safeDur / segments;
 
-  // Pre-evaluar 24 muestras maestras de Ψ_HELIX a lo largo de la obra para síntesis rápida y determinista
   const frameStates: PsiHelixFrameState[] = [];
   for (let s = 0; s < segments; s++) {
     const storyT = (s / segments) * totalStorySec;
@@ -612,6 +961,8 @@ export function synthesizePsiHelixAudioWav(
         polarityBalance: cue?.polarityBalance ?? 1,
         activeLabel: cue?.text ?? parsed.title,
         activeAct: (s % 3) + 1,
+        fps: parsed.fps,
+        beatsCount: parsed.cues.length,
       }),
     );
   }
@@ -633,14 +984,14 @@ export function synthesizePsiHelixAudioWav(
     const dispL = (st.imagenCauchy.nRed - 1.45) * 3.1;
     const dispR = (st.imagenCauchy.nBlue - 1.45) * 3.1;
 
-    // Envolvente cinematográfica sin clics
     const masterEnv = Math.min(1, t / 0.05) * Math.min(1, (safeDur - t) / 0.14);
     const beatPulse = 0.65 + 0.35 * Math.sin(localU * Math.PI);
 
-    // Canal Música 432 Hz + Canal Formantes Φ_voz(p_k)
     const bass = 0.26 * Math.sin(2 * Math.PI * (f0 * 0.5) * t);
-    const bodyL = 0.44 * Math.sin(2 * Math.PI * f0 * t + dispL) + 0.20 * Math.sin(2 * Math.PI * f5 * t);
-    const bodyR = 0.44 * Math.sin(2 * Math.PI * f0 * t + dispR) + 0.20 * Math.sin(2 * Math.PI * fDual * t);
+    const bodyL =
+      0.44 * Math.sin(2 * Math.PI * f0 * t + dispL) + 0.2 * Math.sin(2 * Math.PI * f5 * t);
+    const bodyR =
+      0.44 * Math.sin(2 * Math.PI * f0 * t + dispR) + 0.2 * Math.sin(2 * Math.PI * fDual * t);
 
     const vocalBurst = Math.exp(-localU * 3.4) * (0.14 + jawOpen * 0.35);
     const phiL = vocalBurst * Math.sin(2 * Math.PI * f1Hz * t);

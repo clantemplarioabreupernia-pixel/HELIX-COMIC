@@ -1,4 +1,5 @@
-import { ComicCue, ParsedQOmegaRecipe } from './types';
+import type { Recipe } from '../comic.schema';
+import { ComicCue, GaldrSceneKey, ParsedQOmegaRecipe } from './types';
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
@@ -59,21 +60,31 @@ function tokenizeLine(line: string): string[] {
   return tokens;
 }
 
-const VALID_SCENE_KEYS = new Set<ComicCue['sceneKey']>([
-  'caperucita_bosque',
-  'caperucita_lobo',
-  'observatorio_leyes',
-  'teatro_escenario',
+const VALID_SCENE_KEYS = new Set<GaldrSceneKey>([
+  'yggdrasil_aurora',
+  'runas_observatorio',
+  'forja_sindri',
+  'estudio_galdr_tv',
 ]);
 
+function normalizeSceneKey(raw: string): GaldrSceneKey {
+  if (VALID_SCENE_KEYS.has(raw as GaldrSceneKey)) {
+    return raw as GaldrSceneKey;
+  }
+  if (raw === 'observatorio_leyes') return 'runas_observatorio';
+  if (raw === 'teatro_escenario') return 'estudio_galdr_tv';
+  if (raw.includes('forja') || raw.includes('sindri')) return 'forja_sindri';
+  return 'yggdrasil_aurora';
+}
+
 /**
- * Parsea un guion declarativo `.qomega` de forma 100% determinista.
+ * Parsea un guion declarativo HELIX / `.qomega` de forma 100% determinista.
  */
 export function parseQOmegaScript(script: string): ParsedQOmegaRecipe {
   const rawLines = script.split(/\r?\n/);
   const errors: string[] = [];
 
-  let title = 'Cristal Cómics — Sin Título';
+  let title = 'GALDR TV — Emisión HELIX';
   let author = 'Javier Alberto Abreu Molina';
   let fps = 60;
   let width = 1280;
@@ -167,7 +178,6 @@ export function parseQOmegaScript(script: string): ParsedQOmegaRecipe {
       }
       case 'CUE':
       case 'VINETA': {
-        // CUE <id> <startSec> <endSec> <sceneKey> <speaker> <text> [yawDeg] [polarity] [hz] [facets]
         if (args.length < 6) {
           errors.push(`L${lineNum}: CUE requiere <id> <inicio> <fin> <escena> <voz> <texto>.`);
           break;
@@ -175,10 +185,7 @@ export function parseQOmegaScript(script: string): ParsedQOmegaRecipe {
         const id = args[0];
         const startSec = Number(args[1]);
         const endSec = Number(args[2]);
-        const rawScene = args[3] as ComicCue['sceneKey'];
-        const sceneKey: ComicCue['sceneKey'] = VALID_SCENE_KEYS.has(rawScene)
-          ? rawScene
-          : 'caperucita_bosque';
+        const sceneKey = normalizeSceneKey(args[3]);
         const speaker = unquote(args[4]);
         const text = unquote(args[5]);
         const yawDeg = Number(args[6] ?? (cues.length % 2 === 0 ? -12 : 12));
@@ -208,8 +215,8 @@ export function parseQOmegaScript(script: string): ParsedQOmegaRecipe {
         break;
       }
       default: {
-        // Permite directivas simbólicas HELIX incrustadas (SET, MESH_NODE, MAT_ORM, FRAME_SEQ)
-        if (!/^(SET|MESH_NODE|MAT_ORM|FRAME_SEQ|LAGRANGE_STEP|GEOM_SEAL|LEY)$/i.test(cmd)) {
+        // Permite directivas simbólicas HELIX incrustadas
+        if (!/^(SET|MESH_NODE|MAT_ORM|FRAME_SEQ|LAGRANGE_STEP|GEOM_SEAL|LEY|KERN_BOOT|AUTH_CHECK|SOA_INIT|WEBER_GUARD|CAUCHY_MAT|RIG_24|RIG_SPEAK|TORIC_CAM|OMEGA_UNIFY|MERKLE_SEAL|EXIT_OK|ᛇᚢ|ᛗᚦ|ᚠᛗ|ᚹᛋ|ᚳᛗ|ᛒᛞ|ᛒᚩ|ᚱᛉ|ᛇᛥ|ᚫᚪ|ᚳᛏ)$/i.test(cmd)) {
           errors.push(`L${lineNum}: directiva desconocida '${cmd}'.`);
         }
       }
@@ -220,7 +227,6 @@ export function parseQOmegaScript(script: string): ParsedQOmegaRecipe {
     errors.push('El guion .qomega debe definir al menos un CUE o VINETA.');
   }
 
-  // Verificar orden causal de cues
   const sortedCues = [...cues].sort((a, b) => a.startSec - b.startSec);
 
   return {
@@ -241,47 +247,51 @@ export function parseQOmegaScript(script: string): ParsedQOmegaRecipe {
   };
 }
 
-import type { Recipe } from '../comic.schema';
-
 function sanitizeQuotedText(input: string): string {
   return input.replace(/["\r\n]/g, "'").trim();
 }
 
-function inferSceneKeyFromRecipe(recipe: Recipe, label: string, index: number): ComicCue['sceneKey'] {
+function inferSceneKeyFromRecipe(recipe: Recipe, label: string, index: number): GaldrSceneKey {
   const lower = `${recipe.id} ${label}`.toLowerCase();
-  if (lower.includes('lobo') || lower.includes('ojos') || lower.includes('puerta') || lower.includes('casa')) {
-    return 'caperucita_lobo';
+  if (lower.includes('forja') || lower.includes('sindri') || lower.includes('yunque') || lower.includes('oro') || lower.includes('ragnar')) {
+    return 'forja_sindri';
   }
-  if (lower.includes('cauchy') || lower.includes('reloj') || lower.includes('cuántico') || lower.includes('cristal') || lower.includes('ley')) {
-    return 'observatorio_leyes';
+  if (lower.includes('cauchy') || lower.includes('runa') || lower.includes('observatorio') || lower.includes('mímir') || lower.includes('mimir')) {
+    return 'runas_observatorio';
   }
-  if (lower.includes('teatro') || lower.includes('telón') || lower.includes('catarsis') || lower.includes('cazador') || recipe.universo === 'prime-time-teatro') {
-    return 'teatro_escenario';
+  if (
+    lower.includes('noticiero') ||
+    lower.includes('galdr tv') ||
+    lower.includes('estudio') ||
+    lower.includes('teatro') ||
+    recipe.universo === 'noticiero-austro' ||
+    recipe.universo === 'prime-time-teatro'
+  ) {
+    return 'estudio_galdr_tv';
   }
   if (recipe.universo === 'ciencia-ficcion-futuro' || recipe.universo === 'documental-dimensional') {
-    return index % 2 === 0 ? 'observatorio_leyes' : 'teatro_escenario';
+    return index % 2 === 0 ? 'runas_observatorio' : 'estudio_galdr_tv';
   }
-  return 'caperucita_bosque';
+  return 'yggdrasil_aurora';
 }
 
 /**
- * Convierte cualquier Recipe (Contrato de 8 Leyes) a un guion `.qomega` determinista
- * listo para el empaquetador `.cristal` y el verificador SMT-LIBv2.
+ * Convierte cualquier Recipe (Contrato de 8 Leyes) a un guion `.qomega` determinista en ecosistema HELIX.
  */
 export function recipeToQOmega(recipe: Recipe): string {
   const duracionSeg = Math.max(1, Math.round(recipe.vibration.durationMs / 1000));
   const fps = recipe.vibration.fps === 24 || recipe.vibration.fps === 30 || recipe.vibration.fps === 60
     ? recipe.vibration.fps
     : 60;
-  const framesTotales = recipe.id === 'caperucita-cap-01'
+  const framesTotales = recipe.id === 'galdr-despertar-yggdrasil'
     ? 400
     : Math.min(20000, Math.max(120, Math.round(duracionSeg * 2)));
-  const sello = recipe.id === 'caperucita-cap-01'
+  const sello = recipe.id === 'galdr-despertar-yggdrasil'
     ? '56073372'
     : String(recipe.mentalism.seed >>> 0);
 
   const lines: string[] = [
-    `# Guion Q-Omega determinista generado desde Recipe ${recipe.id}`,
+    `# GALDR TV / HELIX — Guion determinista generado desde Recipe ${recipe.id}`,
     `TITULO "${sanitizeQuotedText(recipe.id)}"`,
     `AUTOR "Javier Alberto Abreu Molina"`,
     `LIENZO 1280 720 ${fps}`,
@@ -310,4 +320,3 @@ export function recipeToQOmega(recipe: Recipe): string {
 
   return lines.join('\n') + '\n';
 }
-
